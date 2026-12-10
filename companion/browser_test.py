@@ -72,6 +72,41 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
             page.reload()
             expect(page.get_by_role("heading",name="Watch Companion",exact=True)).to_be_visible()
             exercise(page)
+        page.goto("http://localhost:8765/reader.html")
+        page.get_by_role("button",name="Try networking lesson").click()
+        expect(page.locator("#passage")).to_contain_text("TCP")
+        page.get_by_role("button",name="Next",exact=True).click()
+        expect(page.locator("#passage")).to_contain_text("page 7")
+        page.locator("#findText").fill("retransmit")
+        page.get_by_role("button",name="Find next").click()
+        expect(page.locator("#passage")).to_contain_text("retransmit")
+        # Real browser controls with mocked speech synthesis (CI has no sound device).
+        page.evaluate("""() => {
+          window.__spoken = ''; window.speechSynthesis.speak = u => {window.__spoken=u.text;};
+          window.speechSynthesis.cancel = () => {};
+        }""")
+        page.get_by_role("button",name="Read passage aloud").click()
+        assert "TCP" in page.evaluate("window.__spoken")
+        page.locator("#note").fill("Reliability means retransmission.")
+        page.get_by_role("button",name="Save passage note").click()
+        expect(page.locator("#noteStatus")).to_contain_text("1 saved")
+        with page.expect_download() as download:
+            page.get_by_role("button",name="Export study notes").click()
+        assert download.value.suggested_filename=="vidsense-study-notes.txt"
+        page.locator("#readerLanguage").fill("日本語")
+        if width!=390:
+            page.get_by_text("Connect private AI server").click()
+            page.locator("#readerToken").fill("test-token-12345678901234567890")
+            def mock_read(route):
+                assert route.request.post_data_json["language"]=="日本語"
+                assert "TCP" in route.request.post_data_json["text"]
+                route.fulfill(status=200,content_type="application/json",body=json.dumps({"answer":"Mock Japanese explanation"}))
+            page.route("**/api/read",mock_read)
+            page.get_by_role("button",name="Explain current passage").click()
+            expect(page.locator("#readerAnswer")).to_contain_text("Mock Japanese")
+            page.get_by_role("button",name="Next",exact=True).click()
+            expect(page.locator("#readerAnswer")).to_be_hidden()
+        assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
         assert not errors, errors
         print(f"PASS web {width}x{height}")
         context.close()

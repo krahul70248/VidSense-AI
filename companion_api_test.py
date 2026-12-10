@@ -34,3 +34,26 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(self.client.post("/api/explain",json=PAYLOAD).status_code,503)
     def test_payload_limit(self):
         self.assertEqual(self.client.post("/api/explain",content=b"x"*32001,headers={"Authorization":"Bearer "+TOKEN}).status_code,413)
+
+class ReaderApiTests(unittest.TestCase):
+    setUp = ApiTests.setUp
+    def test_read_multilingual(self):
+        payload={"text":"TCP retransmits lost bytes.", "language":"日本語", "level":"Beginner", "mode":"Teach with analogy","question":"Explain"}
+        with patch("companion_api.answer_llm",return_value="Mock answer") as call:
+            response=self.client.post("/api/read",json=payload,headers={"Authorization":"Bearer "+TOKEN})
+            self.assertEqual(response.status_code,200)
+            self.assertIn("日本語",call.call_args.args[0])
+            self.assertEqual(call.call_args.args[1][0].page_content,payload["text"])
+        self.assertEqual(self.client.post("/api/read",json=payload).status_code,401)
+    def test_real_pdf_extract(self):
+        from io import BytesIO
+        from reportlab.pdfgen import canvas
+        stream=BytesIO()
+        pdf=canvas.Canvas(stream)
+        pdf.drawString(50,700,"TCP retransmits lost bytes.")
+        pdf.save()
+        with patch.dict(os.environ,{"GEMINI_API_KEY":""}):
+            response=self.client.post("/api/pdf",content=stream.getvalue(),headers={"Authorization":"Bearer "+TOKEN,"Content-Type":"application/pdf"})
+        self.assertEqual(response.status_code,200)
+        self.assertIn("TCP retransmits lost bytes.",response.json()["text"])
+        self.assertEqual(self.client.post("/api/pdf",content=b"bad",headers={"Authorization":"Bearer "+TOKEN,"Content-Type":"application/pdf"}).status_code,422)

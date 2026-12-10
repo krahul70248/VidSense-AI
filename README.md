@@ -282,3 +282,27 @@ python main.py --url "https://www.youtube.com/watch?v=VIDEO_ID" --question "Expl
 ```
 
 Offline unit tests verify study preferences, quiz instructions, export evidence and existing safety regressions. Live model quality and actual multilingual answers require separate inference testing with configured credentials.
+
+## Quick real-world smoke test (no API key)
+
+From `VideoQnA`, install Streamlit (`python -m pip install streamlit`) and run
+`python -m streamlit run app.py`. Choose **Try a sample lesson**, load it, and
+search for "backpropagation". The local keyword engine, transcript export, and
+extractive overview work without external AI services. This mode does not
+generate tutoring answers, translate text, or grade quizzes. For those features
+set GEMINI_API_KEY; for semantic retrieval install the full requirements and
+select the semantic engine. BART summarization remains optional and English-oriented.
+Whisper now defaults to base and preserves the original spoken language;
+set WHISPER_MODEL=medium for a potentially more accurate but slower model.
+Gemini uses the google-genai SDK and GEMINI_MODEL (default gemini-2.5-flash).
+
+Run UI integration tests (actual Streamlit widget execution, mocked Gemini):
+```bash
+cd VideoQnA
+python -m pip install streamlit
+python -m unittest discover -s integration -v
+```
+The tests cover all seven learning-mode request paths, language selection,
+sample and pasted transcripts, evidence search, clear session, invalid URL,
+and provider failure. These tests do not verify live YouTube or Gemini output
+quality, semantic-model performance, or browser visual layout.

@@ -27,7 +27,7 @@
   <p id="syncStatus" role="status">Manual position. Future dialogue stays hidden.</p>
   <div id="extensionControls" hidden><button id="sync" class="secondary">Sync selected browser tab</button><p>Click the extension icon on the video tab first. If a player is unavailable, use manual time.</p></div>
   <div class="actions"><label for="manual" class="sr">Viewing time (HH:MM:SS)</label><input id="manual" value="00:00:00" placeholder="HH:MM:SS" inputmode="numeric"><button id="setTime" class="secondary">Set time</button></div>
-  <details id="localPlayer"><summary>Play your own local video (optional)</summary><label for="videoFile">Choose an authorized local video</label><input type="file" id="videoFile" accept="video/*"><video id="video" controls playsinline preload="metadata" hidden></video></details>
+  <details id="localPlayer"><summary>Play your own local video (optional)</summary><label for="videoFile">Choose an authorized local video</label><input type="file" id="videoFile" accept="video/*"><video id="video" controls playsinline preload="metadata" hidden></video><button id="followVideo" class="secondary" type="button" hidden>Follow video clock</button></details>
 </section>
 <section class="card" aria-labelledby="question-title">
   <h2 id="question-title">3 · Ask about the scene</h2>

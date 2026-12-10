@@ -11,13 +11,13 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main><a class="button secondary" href="start.html">Start / Install</a> <a class="button secondary" href="index.html">VidSense AI home</a> <a class="button secondary" href="languages.html">Language Lab</a><p class="cue" role="note">Hosted local-mode app · video and reading tools work in your browser. Server AI and PDF extraction are disabled here; contact the founder for private-server setup.</p>
+<main><a class="button secondary" href="start.html">Start / Install</a> <a class="button secondary" href="index.html">VidSense AI home</a> <a class="button secondary" href="languages.html">Language Lab</a> <a class="button secondary" href="discover.html">Knowledge Hub</a> <a class="button secondary" href="ask.html">Ask freely</a><p class="cue" role="note">Hosted local-mode app · video and reading tools work in your browser. Server AI and PDF extraction are disabled here; contact the founder for private-server setup.</p>
 <header><span class="brand-mark" aria-hidden="true">▶</span><div><p class="eyebrow">VIDSENSE AI · BY RAHUL KUMAR</p><h1>Watch Companion</h1></div><span class="badge">LOCAL</span></header>
 <p class="intro">Understand the dialogue. Stay in the story.</p><a class="button secondary" href="reader.html">Read &amp; Learn · books and webpages</a>
 <section class="card" aria-labelledby="source-title">
   <h2 id="source-title">1 · Your subtitles</h2>
   <p>Use subtitles you have permission to process. Nothing is uploaded. The sample is an original silent illustrated video with timed dialogue.</p>
-  <div class="actions"><button id="demo">Try demo</button><button id="playDemo" class="secondary">Play sample video</button><label for="subtitle">Open SRT / VTT</label><input id="subtitle" type="file" accept=".srt,.vtt,text/plain,text/vtt"></div>
+  <div class="actions"><button id="demo">Try demo</button><button id="playDemo" class="secondary">Play sample video</button><button id="resumeDemo" class="secondary" hidden>Resume sample video</button><label for="subtitle">Open SRT / VTT</label><input id="subtitle" type="file" accept=".srt,.vtt,text/plain,text/vtt"></div>
   <details><summary>Paste subtitles instead</summary><label for="paste" class="sr">Subtitle content</label><textarea id="paste" rows="4" maxlength="2000000" placeholder="Paste SRT or WebVTT"></textarea><button id="loadPaste">Load subtitles</button></details>
   <p id="source" role="status" class="status">No subtitles loaded.</p>
 </section>
@@ -27,7 +27,7 @@
   <p id="syncStatus" role="status">Manual position. Future dialogue stays hidden.</p>
   <div id="extensionControls" hidden><button id="sync" class="secondary">Sync selected browser tab</button><p>Click the extension icon on the video tab first. If a player is unavailable, use manual time.</p></div>
   <div class="actions"><label for="manual" class="sr">Viewing time (HH:MM:SS)</label><input id="manual" value="00:00:00" placeholder="HH:MM:SS" inputmode="numeric"><button id="setTime" class="secondary">Set time</button></div>
-  <details id="localPlayer"><summary>Play your own local video (optional)</summary><label for="videoFile">Choose an authorized local video</label><input type="file" id="videoFile" accept="video/*"><video id="video" controls playsinline preload="metadata" hidden></video></details>
+  <details id="localPlayer"><summary>Play your own local video (optional)</summary><label for="videoFile">Choose an authorized local video</label><input type="file" id="videoFile" accept="video/*"><video id="video" controls playsinline preload="metadata" hidden></video><button id="followVideo" class="secondary" type="button" hidden>Follow video clock</button></details>
 </section>
 <section class="card" aria-labelledby="question-title">
   <h2 id="question-title">3 · Ask about the scene</h2>

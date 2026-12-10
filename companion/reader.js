@@ -64,3 +64,5 @@ if(!extension&&"serviceWorker" in navigator&&(location.protocol==="https:"||loca
 
 $("quickTranslate").onclick=()=>{const root=$("inlineTranslator");root.closest("details").open=true;const input=root.querySelector('[data-role="source"]');if(sourceLanguage&&input){input.value=sourceLanguage;input.dispatchEvent(new Event("input"));}root.querySelector('[data-role="use"]')?.click();root.scrollIntoView({block:"start"});};
 $("quickTutor").onclick=()=>{$("deviceTutor").scrollIntoView({block:"start"});$("deviceTutor").querySelector('[data-t="run"]')?.focus();};
+
+if(location.hash==="#discovery"){try{const raw=sessionStorage.getItem("vidsense.discovery.read");sessionStorage.removeItem("vidsense.discovery.read");if(raw){const {id,lang}=JSON.parse(raw);import("./discovery-core.js").then(({getTopic})=>{const t=getTopic(id);if(t&&["en","hi"].includes(lang)){sourceGeneration++;load(t.lesson[lang],t[lang],lang);$("readingCard").scrollIntoView({block:"start"});}}).catch(()=>{});}}catch{}}

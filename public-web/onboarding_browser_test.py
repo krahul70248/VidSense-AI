@@ -1,5 +1,6 @@
 """Real browser test of the public onboarding, device guides and offline shell."""
 from playwright.sync_api import sync_playwright, expect
+import os
 
 BASE = "http://localhost:8766"
 PUBLIC = "https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/"
@@ -9,7 +10,7 @@ PROFILES = [
     ("Desktop / laptop", 1440, 900, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36", "Windows / Mac / Linux"),
 ]
 with sync_playwright() as p:
-    browser=p.chromium.launch()
+    browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
     for device,width,height,ua,heading in PROFILES:
         with browser.new_context(viewport={"width":width,"height":height},user_agent=ua) as context:
             page=context.new_page()
@@ -50,6 +51,19 @@ with sync_playwright() as p:
             page.get_by_role("link",name="Open study queue",exact=True).click()
             page.get_by_role("button",name="Try 3 networking cards").click()
             expect(page.locator("#metrics")).to_contain_text("3 cards")
+            page.goto(BASE+"/discover.html")
+            expect(page.locator("#topicGrid button")).to_have_count(6)
+            page.locator("#lessonLanguage").select_option("hi")
+            page.locator("#topicSearch").fill("गणित")
+            expect(page.locator("#topicGrid button")).to_have_count(1)
+            page.locator("#topicGrid button").click()
+            page.locator("#reveal").click()
+            expect(page.locator("#answerText")).to_contain_text("चार सेब")
+            page.locator("#level").select_option("deeper")
+            expect(page.locator("#resources article").first).to_contain_text("OpenStax")
+            assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
+            page.locator("#saveCard").click()
+            expect(page.locator("#a")).to_have_value("हर व्यक्ति को चार सेब।")
             context.set_offline(True)
             page.get_by_role("link",name="Start / Install",exact=True).click()
             expect(page.get_by_role("heading",name="Choose your device")).to_be_visible()

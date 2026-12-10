@@ -2,14 +2,38 @@ import {READER_DEMO,sections,findSections,selectionText,visibleReading,endpointO
 const $=id=>document.getElementById(id);
 const extension=location.protocol==="chrome-extension:"&&!!globalThis.chrome?.scripting;
 let notes=new Map(), sourceName="",parts=[],index=0, generation=0, controller=null, sourceGeneration=0, voices=[], sourceLanguage="", readingAll=false, speechEpoch=0,isSample=false;
+const readingSessionKey="vidsense.reader.session.v1";
+let sessionSaved=true;
+function saveSession(){
+  if(!parts.length)return;
+  try{sessionStorage.setItem(readingSessionKey,JSON.stringify({parts,sourceName,sourceLanguage,index,notes:[...notes],isSample}));sessionSaved=true;}
+  catch{sessionSaved=false;}
+}
+function saveNoteDraft(){
+  if(!parts.length)return;
+  const n=$("note").value.trim();
+  if(n)notes.set(index,n);else notes.delete(index);
+  saveSession();
+  $("noteStatus").textContent=notes.size+" saved passage note(s)."+(sessionSaved?" Saved in this tab.":" Browser storage unavailable; export before leaving.");
+}
+function restoreSession(){
+  try{
+    const data=JSON.parse(sessionStorage.getItem(readingSessionKey)||"null");
+    if(!data||!Array.isArray(data.parts)||!data.parts.length||data.parts.some(p=>typeof p!=="string"||!p.trim())||!Number.isInteger(data.index)||data.index<0||data.index>=data.parts.length||typeof data.sourceName!=="string"||!Array.isArray(data.notes))return false;
+    parts=data.parts;sourceName=data.sourceName;sourceLanguage=typeof data.sourceLanguage==="string"?data.sourceLanguage:"";index=data.index;isSample=data.isSample===true;
+    notes=new Map(data.notes.filter(pair=>Array.isArray(pair)&&Number.isInteger(pair[0])&&pair[0]>=0&&pair[0]<parts.length&&typeof pair[1]==="string").map(([i,n])=>[i,n.slice(0,4000)]));
+    $("readerStatus").textContent=sourceName+" · "+parts.length+" passages · restored in this tab";
+    display();return true;
+  }catch{return false;}
+}
 function invalidate(){generation++;controller?.abort();controller=null;$("readerAnswer").hidden=true;$("readerAnswer").textContent="";$("speakAnswer").hidden=true;$("readerAiStatus").textContent="";$("readerExplain").disabled=false;stopVoice();}
 function stopVoice(){readingAll=false;speechEpoch++;if("speechSynthesis" in window)window.speechSynthesis.cancel();}
 function display(){
   invalidate();$("readingCard").hidden=!parts.length;$("noteCard").hidden=!parts.length;if(!parts.length)return;
   $("passage").textContent=parts[index];$("readPosition").textContent=(index+1)+" / "+parts.length;
-  $("prev").disabled=index===0;$("next").disabled=index===parts.length-1;$("note").value=notes.get(index)||"";$("noteStatus").textContent=notes.size+" saved passage note(s).";
+  $("prev").disabled=index===0;$("next").disabled=index===parts.length-1;$("note").value=notes.get(index)||"";saveSession();$("noteStatus").textContent=notes.size+" saved passage note(s)."+(sessionSaved?" Saved in this tab.":" Browser storage unavailable; export before leaving.");
 }
-function load(text,name,language=""){try{const next=sections(text);isSample=text===READER_DEMO&&name==="Original networking lesson";parts=next;index=0;notes=new Map();sourceName=name;sourceLanguage=language;$("readerStatus").textContent=name+" · "+parts.length+" passages";$("findStatus").textContent="";display();}catch(e){$("readerStatus").textContent=e.message+" Previous passage unchanged.";}}
+function load(text,name,language=""){try{const next=sections(text);if(sourceName===name&&JSON.stringify(parts)===JSON.stringify(next)){display();return;}isSample=text===READER_DEMO&&name==="Original networking lesson";parts=next;index=0;notes=new Map();sourceName=name;sourceLanguage=language;$("readerStatus").textContent=name+" · "+parts.length+" passages";$("findStatus").textContent="";display();}catch(e){$("readerStatus").textContent=e.message+" Previous passage unchanged.";}}
 $("readerDemo").onclick=()=>{sourceGeneration++;load(READER_DEMO,"Original networking lesson");};
 $("readerLoad").onclick=()=>{sourceGeneration++;load($("readerPaste").value,"Pasted reading");};
 $("textFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;const g=++sourceGeneration;try{if(file.size>2_000_000)throw Error("File must be under 2 MB.");const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());if(g===sourceGeneration)load(text,file.name);}catch(err){if(g===sourceGeneration)$("readerStatus").textContent=err.message;}finally{e.target.value="";}};
@@ -56,7 +80,14 @@ $("readerExplain").onclick=async()=>{
   finally{if(g===generation){$("readerExplain").disabled=false;controller=null;}}
 };
 $("pdfExtract").onclick=async()=>{const file=$("pdfFile").files[0];if(!file){$("readerStatus").textContent="Select a PDF first.";return;}if(file.size>5_000_000){$("readerStatus").textContent="PDF must be under 5 MB.";return;}const g=++sourceGeneration;$("pdfExtract").disabled=true;try{const server=await prepareServer();if(g!==sourceGeneration)return;const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),120000);try{const r=await fetch(server.origin+"/api/pdf?ocr="+encodeURIComponent($("ocrLanguage").value),{method:"POST",headers:{"Content-Type":"application/pdf","Authorization":"Bearer "+server.token},body:file,signal:ctrl.signal,redirect:"error",cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"PDF extraction failed.");if(g===sourceGeneration)load(d.text,file.name);}finally{clearTimeout(timer);}}catch(e){if(g===sourceGeneration)$("readerStatus").textContent="PDF unavailable: "+e.message;}finally{$("pdfExtract").disabled=false;}};
-$("saveNote").onclick=()=>{const n=$("note").value.trim();if(n)notes.set(index,n);else notes.delete(index);$("noteStatus").textContent=notes.size+" saved passage note(s).";};
+$("saveNote").onclick=saveNoteDraft;
+$("note").addEventListener("input",saveNoteDraft);
+$("clearReadingSession").onclick=()=>{
+  sourceGeneration++;invalidate();parts=[];notes=new Map();index=0;isSample=false;sourceName="";
+  try{sessionStorage.removeItem(readingSessionKey);sessionStorage.removeItem("vidsense.reader.sampleIndex");}catch{}
+  $("resumeReader").hidden=true;$("readerPaste").value="";$("passage").textContent="";$("note").value="";$("findText").value="";$("findStatus").textContent="";
+  $("readerStatus").textContent="Reading and notes cleared from this tab.";display();
+};
 $("exportNotes").onclick=()=>{const text="VidSense study notes\nSource: "+sourceName+"\n\n"+[...notes.entries()].sort((a,b)=>a[0]-b[0]).map(([i,n])=>"Passage "+(i+1)+"\n"+n).join("\n\n");const url=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="vidsense-study-notes.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 for(const id of ["readerLanguage","readerLevel","readerMode","readerQuestion"])$(id).addEventListener("change",invalidate);
 window.addEventListener("pagehide",()=>{stopVoice();controller?.abort();});
@@ -65,7 +96,7 @@ if(!extension&&"serviceWorker" in navigator&&(location.protocol==="https:"||loca
 $("quickTranslate").onclick=()=>{const root=$("inlineTranslator");root.closest("details").open=true;const input=root.querySelector('[data-role="source"]');if(sourceLanguage&&input){input.value=sourceLanguage;input.dispatchEvent(new Event("input"));}root.querySelector('[data-role="use"]')?.click();root.scrollIntoView({block:"start"});};
 $("quickTutor").onclick=()=>{$("deviceTutor").scrollIntoView({block:"start"});$("deviceTutor").querySelector('[data-t="run"]')?.focus();};
 
-if(location.hash==="#discovery"){try{const raw=sessionStorage.getItem("vidsense.discovery.read");sessionStorage.removeItem("vidsense.discovery.read");if(raw){const {id,lang}=JSON.parse(raw);import("./discovery-core.js").then(({getTopic})=>{const t=getTopic(id);if(t&&["en","hi"].includes(lang)){sourceGeneration++;load(t.lesson[lang],t[lang],lang);$("readingCard").scrollIntoView({block:"start"});}}).catch(()=>{});}}catch{}}
+if(location.hash==="#discovery"){try{const raw=sessionStorage.getItem("vidsense.discovery.read");sessionStorage.removeItem("vidsense.discovery.read");if(raw){const {id,lang}=JSON.parse(raw);const request=++sourceGeneration;import("./discovery-core.js").then(({getTopic})=>{if(request!==sourceGeneration)return;const t=getTopic(id);if(t&&["en","hi"].includes(lang)){sourceGeneration++;load(t.lesson[lang],t[lang],lang);$("readingCard").scrollIntoView({block:"start"});}}).catch(()=>{});}}catch{}}
 
 if(location.hash==="#research"){try{const raw=sessionStorage.getItem("vidsense.research.title");sessionStorage.removeItem("vidsense.research.title");if(raw){const d=JSON.parse(raw);if(typeof d.title==="string"&&typeof d.url==="string"&&d.url.startsWith("https://doi.org/")){sourceGeneration++;load("Paper title only (not full paper): "+d.title+"\n\nOriginal DOI: "+d.url+"\nPublished: "+d.date,"Research metadata");$("readingCard").scrollIntoView({block:"start"});}}}catch{}}
 

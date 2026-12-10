@@ -13,13 +13,13 @@ function render(){
   $("position").textContent=clock(seconds);
   if(mode==="local"&&Number.isFinite(seconds)&&document.activeElement!==$("manual"))$("manual").value=clock(seconds);
   const matches=search(cues,seconds,query);
-  const key=JSON.stringify([demo,Number.isFinite(seconds),!!cues.length,query,demo&&seconds>=40,matches.map(c=>[c.start,c.end,c.text])]);
+  const key=JSON.stringify([demo,mode,!!video.error,Number.isFinite(seconds),!!cues.length,query,demo&&seconds>=40,matches.map(c=>[c.start,c.end,c.text])]);
   if(key===renderedKey)return;renderedKey=key;
   $("results").replaceChildren();
   if(!$("demoAnswer").hidden&&!(demo&&seconds>=40&&/\bforged\b/i.test(query))){window.speechSynthesis?.cancel();if($("demoVoiceStatus"))$("demoVoiceStatus").textContent="";}
   $("demoAnswer").hidden=true; if($("speakDemo"))$("speakDemo").hidden=true;
   if(!cues.length){$("resultStatus").textContent="Load subtitles and choose a viewing position.";return;}
-  $("resultStatus").textContent=!Number.isFinite(seconds)?"Sync unavailable. Set a manual time.":matches.length?matches.length+" matching watched dialogue cue(s).":"No matching dialogue before your viewing point.";
+  $("resultStatus").textContent=!Number.isFinite(seconds)?(mode==="local"&&!video.error?"Waiting for video position…":"Sync unavailable. Set a manual time."):matches.length?matches.length+" matching watched dialogue cue(s).":"No matching dialogue before your viewing point.";
   for(const c of matches){
     const div=document.createElement("article");div.className="cue";
     const time=document.createElement("time");time.textContent=clock(c.start/1000)+" – "+clock(c.end/1000);
@@ -110,8 +110,9 @@ $("videoFile").onchange=e=>{
   $("syncStatus").textContent="Local video selected. Position follows playback.";render();
 };
 for(const event of ["timeupdate","seeked","loadedmetadata"])video.addEventListener(event,()=>{
-  if(mode==="local"){seconds=video.currentTime;render();}
+  if(mode==="local"){seconds=video.readyState>=1&&!video.seeking&&!video.error?video.currentTime:NaN;render();}
 });
+video.addEventListener("loadedmetadata",()=>{if(mode==="local"&&!video.error)$("syncStatus").textContent="Video ready · dialogue follows the player clock.";});
 video.addEventListener("seeking",()=>{if(mode==="local"){seconds=NaN;render();}});
 video.addEventListener("error",()=>{if(mode==="local"){seconds=NaN;$("syncStatus").textContent="This video format could not play. Choose another or set manual time.";render();}});
 window.addEventListener("pagehide",event=>{video.pause();if(objectURL&&!event.persisted)URL.revokeObjectURL(objectURL);});

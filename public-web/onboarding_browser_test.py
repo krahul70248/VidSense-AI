@@ -23,6 +23,11 @@ with sync_playwright() as p:
             expect(page.locator("#workspaceBack")).not_to_be_visible()
             assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
             expect(page.get_by_role("link",name="Start here / Install",exact=True)).to_be_visible()
+            expect(page.locator(".global-menu summary")).to_be_visible()
+            page.locator(".global-menu summary").click()
+            expect(page.locator(".global-menu").get_by_role("link",name="Speaking practice")).to_be_visible()
+            page.locator(".global-menu summary").click()
+            assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
             # All 23 welcome locales: check actual rendered headline and direction.
             for code in page.locator("#locale option").evaluate_all("(options)=>options.map(o=>o.value)"):
                 page.locator("#locale").select_option(code)

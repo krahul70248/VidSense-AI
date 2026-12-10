@@ -7,7 +7,7 @@ test("research URL is explicit and bounded",()=>{const u=new URL(researchUrl("qu
 test("untrusted research metadata is only shown as text and valid DOI links",()=>{const rows=normalizeResults({message:{items:[{DOI:"10.1234/example",title:["<img onerror=evil>"],publisher:"Original publisher",published:{"date-parts":[[2026,12,1]]}},{DOI:"javascript:alert(1)",title:["Bad"]},{DOI:"10.1234/empty",title:[]}]}});assert.equal(rows.length,1);assert.equal(rows[0].url,"https://doi.org/10.1234/example");assert.equal(rows[0].date,"2026-12-1");assert.throws(()=>normalizeResults({message:{items:null}}));});
 test("daily research presets are bounded, bilingual, and official course links are present",async()=>{
  const {RESEARCH_PRESETS}=await import("./knowledge-core.js");
- assert.equal(RESEARCH_PRESETS.length,6);
+ assert.equal(RESEARCH_PRESETS.length,10);
  for(const [en,hi,q] of RESEARCH_PRESETS){assert.ok(en&&hi&&q);assert.equal(new URL(researchUrl(q,30)).searchParams.get("query.bibliographic"),q);}
  assert.ok(TOPICS.find(x=>x.id==="coding").resources.some(x=>x[3].includes("ocw.mit.edu/courses/6-100l")));
  assert.ok(TOPICS.find(x=>x.id==="ai").resources.some(x=>x[3].includes("cs229.stanford.edu")));

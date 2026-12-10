@@ -25,7 +25,11 @@ export const RESEARCH_PRESETS=[
  ["Business innovation","व्यवसाय में नवाचार","business innovation"],
  ["Global economy","विश्व अर्थव्यवस्था","global economy"],
  ["Clean energy","स्वच्छ ऊर्जा","renewable energy technology"],
- ["Quantum computing","क्वांटम कंप्यूटिंग","quantum computing"]
+ ["Quantum computing","क्वांटम कंप्यूटिंग","quantum computing"],
+ ["AI agents","एआई एजेंट","large language model autonomous agents"],
+ ["Robotics","रोबोटिक्स","robotics embodied artificial intelligence"],
+ ["Semiconductors","सेमीकंडक्टर","semiconductor chip technology"],
+ ["Cybersecurity","साइबर सुरक्षा","cybersecurity emerging technology"]
 ];
 export function researchUrl(query,days,now=new Date()){
  const q=String(query||"").trim();if(!q||q.length>160)throw Error("Enter a topic of 1–160 characters.");

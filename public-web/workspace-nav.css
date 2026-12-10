@@ -11,3 +11,8 @@
 html{scroll-padding-top:80px}
 @media(max-width:600px){#workspaceNav{gap:6px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));position:sticky}#workspaceNav a,#workspaceNav button,#workspaceNav select{min-height:44px;padding:7px 9px;font-size:13px}#workspaceNav label{gap:0}#workspaceNav .workspace-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}html{scroll-padding-top:74px}}
 @media(max-width:340px){#workspaceNav{gap:4px}#workspaceNav a,#workspaceNav button,#workspaceNav select{padding:6px;min-width:40px;font-size:12px}}
+
+/* Utility controls remain accessible without competing with the main masthead. */
+.global-header + #workspaceNav{background:#111e2d;border-bottom:1px solid #2d4056;padding-block:5px;justify-content:flex-end}
+.global-header + #workspaceNav a,.global-header + #workspaceNav button,.global-header + #workspaceNav select{background:transparent;border-color:#34475c;border-radius:8px}
+.global-header + #workspaceNav #workspaceHome{background:transparent;color:#b7f7df}

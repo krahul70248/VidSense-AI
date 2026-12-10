@@ -4,16 +4,18 @@ Handles downloading YouTube audio and compressing it for transcription.
 """
 
 import subprocess
+from pathlib import Path
 import yt_dlp
 
 
 def download_audio(link: str, file_name: str = "audio.mp3") -> str:
     """Download audio from a YouTube URL using yt-dlp."""
     ydl_opts = {
-        "extract_audio": True,
-        "format": "worstaudio",
+        "noplaylist": True,
+        "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3"}],
+        "format": "bestaudio/best",
         "overwrites": True,
-        "outtmpl": file_name,
+        "outtmpl": str(Path(file_name).with_suffix(".%(ext)s")),
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.extract_info(link, download=True)

@@ -11,15 +11,6 @@ from .embeddings import create_prompt
 
 load_dotenv()
 
-_api_key = os.getenv("GEMINI_API_KEY")
-if not _api_key:
-    raise EnvironmentError(
-        "GEMINI_API_KEY is not set. "
-        "Create a .env file with GEMINI_API_KEY=your_key_here"
-    )
-
-genai.configure(api_key=_api_key)
-
 GEMINI_MODEL = "gemini-2.5-pro"
 
 
@@ -32,6 +23,10 @@ def answer_llm(question: str, closest_chunks: list) -> str:
     if prompt.startswith("Sorry"):
         return prompt
 
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise EnvironmentError("Configure GEMINI_API_KEY before asking questions.")
+    genai.configure(api_key=api_key)
     model = genai.GenerativeModel(GEMINI_MODEL)
     response = model.generate_content(prompt)
 

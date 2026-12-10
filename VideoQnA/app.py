@@ -6,8 +6,7 @@ Run with:
 """
 
 import streamlit as st
-from Video.downloader import download_audio, compress_audio
-from Video.transcriber import speech_to_text
+from Video.pipeline import prepare_transcript
 from Video.summarizer import summarize_url
 from Video.embeddings import generate_embeddings, closest
 from Video.llm import answer_llm
@@ -163,17 +162,13 @@ with left_col:
         st.session_state.video_url = url_input
         st.session_state.processed = False
         st.session_state.chat_history = []
+        st.session_state.transcript = None
+        st.session_state.summary = None
+        st.session_state.db = None
 
         try:
             with st.status("Processing your video…", expanded=True) as status:
-                st.write("📥 Downloading audio…")
-                audio = download_audio(url_input)
-
-                st.write("🗜️ Compressing audio…")
-                compressed = compress_audio(audio)
-
-                st.write("🎙️ Transcribing (Whisper)…")
-                transcript = speech_to_text(compressed)
+                transcript = prepare_transcript(url_input, st.write)
                 st.session_state.transcript = transcript
 
                 st.write("📝 Summarising transcript…")
@@ -197,8 +192,11 @@ with left_col:
         st.markdown(st.session_state.summary)
         st.markdown("</div>", unsafe_allow_html=True)
 
+        st.download_button("Download summary", st.session_state.summary, "summary.txt")
+
     # ── Transcript expander ───────────────────────────────────────────────────
     if st.session_state.transcript:
+        st.download_button("Download transcript", st.session_state.transcript, "transcript.txt")
         with st.expander("📜 Full Transcript"):
             st.text_area(
                 "Transcript",
@@ -223,16 +221,12 @@ with right_col:
     chat_container = st.container()
     with chat_container:
         for msg in st.session_state.chat_history:
-            if msg["role"] == "user":
-                st.markdown(
-                    f'<div class="chat-user">🧑 {msg["text"]}</div>',
-                    unsafe_allow_html=True,
-                )
-            else:
-                st.markdown(
-                    f'<div class="chat-bot">🤖 {msg["text"]}</div>',
-                    unsafe_allow_html=True,
-                )
+            with st.chat_message("user" if msg["role"] == "user" else "assistant"):
+                st.markdown(msg["text"], unsafe_allow_html=False)
+                if msg.get("evidence"):
+                    with st.expander("Retrieved transcript evidence"):
+                        for index, excerpt in enumerate(msg["evidence"], 1):
+                            st.text(f"[Excerpt {index}] {excerpt}")
 
     # Input area pinned to bottom of column
     st.markdown("---")
@@ -252,17 +246,17 @@ with right_col:
         if not st.session_state.processed:
             st.warning("⚠️ Please process a video first!")
         else:
-            # Store user message
-            st.session_state.chat_history.append(
-                {"role": "user", "text": user_question}
-            )
-            with st.spinner("Thinking…"):
-                chunks = closest(user_question, st.session_state.db)
-                answer = answer_llm(user_question, chunks)
-            st.session_state.chat_history.append(
-                {"role": "bot", "text": answer}
-            )
-            st.rerun()
+            try:
+                with st.spinner("Thinking…"):
+                    chunks = closest(user_question, st.session_state.db)
+                    answer = answer_llm(user_question, chunks)
+                st.session_state.chat_history.extend([
+                    {"role": "user", "text": user_question},
+                    {"role": "bot", "text": answer, "evidence": [doc.page_content for doc in chunks]},
+                ])
+                st.rerun()
+            except Exception:
+                st.error("Could not answer right now. Check your Gemini configuration and try again.")
 
 # ─── Footer ──────────────────────────────────────────────────────────────────
 st.markdown(

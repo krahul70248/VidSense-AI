@@ -13,25 +13,10 @@ Pipeline:
 """
 
 import argparse
-from Video.downloader import download_audio, compress_audio
-from Video.transcriber import speech_to_text
+from Video.pipeline import prepare_transcript
 from Video.summarizer import summarize_url
 from Video.embeddings import generate_embeddings, closest
 from Video.llm import answer_llm
-
-
-def prepare_transcript(url: str) -> str:
-    """Download, compress, and transcribe a YouTube video."""
-    print("📥 Downloading audio...")
-    audio_file = download_audio(url)
-
-    print("🗜️  Compressing audio...")
-    compressed = compress_audio(audio_file)
-
-    print("🎙️  Transcribing audio...")
-    transcript = speech_to_text(compressed)
-
-    return transcript
 
 
 def qna(question: str, db) -> str:
@@ -47,7 +32,7 @@ def main():
     parser.add_argument("--summarize", action="store_true", help="Print a summary of the video")
     args = parser.parse_args()
 
-    transcript = prepare_transcript(args.url)
+    transcript = prepare_transcript(args.url, print)
 
     if args.summarize:
         print("\n📝 Summary:\n")

@@ -10,7 +10,9 @@ An AI-powered application that converts YouTube video audio into text, generates
 - Abstractive text summarization using BART.
 - Semantic search using Hugging Face embeddings and ChromaDB.
 - Context-aware question answering using Google Gemini.
-- Interactive command-line interface for multiple questions.
+- Interactive command-line interface and Streamlit web UI for multiple questions.
+- Numbered transcript evidence alongside AI answers, downloadable summary and transcript.
+- Validated single-video URLs and isolated temporary audio files.
 
 ## 🏗️ System Architecture
 
@@ -239,3 +241,20 @@ If you find this project useful, consider giving the repository a star on GitHub
 ---
 
 **VidSense AI — Extract knowledge from videos without watching the entire content.**
+
+
+## Reliability and privacy
+
+Only HTTPS YouTube video URLs are accepted (watch, short links, Shorts and live-video links). Use videos you have permission to process. Audio files are created in a temporary directory and removed after transcription, including on failures. The vector store is isolated per video. Gemini receives retrieved excerpts and the question; numbered excerpts are displayed in the web interface so users can check the answer. Excerpt numbers are not timestamps, and AI answers can still be incorrect.
+
+The Gemini key is required only when asking questions. Keep it in a local `.env` file; never commit it.
+
+### Offline regression checks
+
+```bash
+cd VideoQnA
+python -m unittest discover -s tests -v
+python -m compileall -q Video app.py main.py
+```
+
+These tests use mocked dependencies and do not certify live YouTube downloads, model inference or Gemini responses.

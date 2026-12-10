@@ -163,6 +163,9 @@ with sync_playwright() as p:
                 page.locator("#languageSearch").fill(native)
                 expect(page.locator("#directoryResults li")).to_have_count(1)
                 expect(page.locator("#directoryResults li code")).to_contain_text(code)
+            # The real API is device-dependent and can stall on headless Chromium.
+            # Explicitly mock unavailable models to exercise every UI row deterministically.
+            page.evaluate("""()=>Object.defineProperty(window,'Translator',{configurable:true,value:{create(){throw Error('no download in CI')},availability:async()=> 'unavailable'}})""")
             page.locator("#checkIndia").click()
             expect(page.locator("#coverageResults article")).to_have_count(22,timeout=30000)
             expect(page.locator("#coverageStatus")).to_contain_text("22 pairs checked")

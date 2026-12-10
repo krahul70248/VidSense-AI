@@ -16,9 +16,9 @@ let auditEpoch=0;
 const labels={available:"Model available",downloadable:"Download needed",downloading:"Downloading",unavailable:"Unsupported on this device","no-api":"Device API unavailable",same:"Same language",invalid:"Invalid code",unknown:"Not confirmed"};
 function cancelCoverage(){auditEpoch++;$("checkIndia").disabled=false;$("checkWorld").disabled=false;$("stopCoverage").hidden=true;}
 async function coverage(group){cancelCoverage();const g=auditEpoch;$("coverageResults").replaceChildren();$("checkIndia").disabled=true;$("checkWorld").disabled=true;$("stopCoverage").hidden=false;const totals={};let done=0;
- for(const [code,native,name] of group){if(g!==auditEpoch)return;$("coverageStatus").textContent="Checking "+(done+1)+" / "+group.length+" …";const state=await pairAvailability(globalThis.Translator,"en",code);if(g!==auditEpoch)return;totals[state]=(totals[state]||0)+1;done++;
+ for(let start=0;start<group.length;start+=4){if(g!==auditEpoch)return;const batch=group.slice(start,start+4);$("coverageStatus").textContent="Checking "+(done+1)+"–"+(done+batch.length)+" / "+group.length+" …";const states=await Promise.all(batch.map(([code])=>pairAvailability(globalThis.Translator,"en",code)));if(g!==auditEpoch)return;for(let i=0;i<batch.length;i++){const [code,native,name]=batch[i],state=states[i];totals[state]=(totals[state]||0)+1;done++;
  const box=document.createElement("article");box.className="language-item";const title=document.createElement("strong");title.textContent=native+" · "+code;title.dir="auto";const line=document.createElement("span");line.textContent=name+" — "+labels[state];box.append(title,line);$("coverageResults").append(box);
- }
+ }}
  if(g===auditEpoch){$("coverageStatus").textContent=done+" pairs checked · "+Object.entries(totals).map(([k,v])=>v+" "+labels[k]).join(" · ");cancelCoverage();}
 }
 $("checkIndia").onclick=()=>coverage(INDIA);$("checkWorld").onclick=()=>coverage(WORLD);$("stopCoverage").onclick=()=>{cancelCoverage();$("coverageStatus").textContent="Check cancelled. Partial results remain visible.";};window.addEventListener("pagehide",cancelCoverage);

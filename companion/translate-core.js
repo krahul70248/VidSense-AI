@@ -3,12 +3,12 @@ export function validCode(value){const text=value.trim();try{return Intl.getCano
 const nativeAliases=[...INDIA.map(([code,native])=>[code,native]),["hi","हिंदी"],["bho","भोजपुरी"],["en","English"],["ar","العربية"],["zh","中文"],["ja","日本語"],["ko","한국어"],["ru","Русский"],["es","Español"],["fr","Français"],["de","Deutsch"],["pt","Português"],["sw","Kiswahili"]];
 const normalized=value=>String(value??"").normalize("NFC").trim().toLocaleLowerCase();
 export function findLanguages(rows,query,type=""){const q=normalized(query),filtered=rows.filter(r=>!type||r[3]===type);if(!q)return filtered;const alias=nativeAliases.find(([,native])=>normalized(native)===q)?.[0];const code=alias||q;const exact=filtered.filter(r=>normalized(r[0])===code||normalized(r[2])===code);if(exact.length)return exact;return filtered.filter(r=>normalized(r[1]).includes(q));}
-export async function pairAvailability(api,source,target){
+export async function pairAvailability(api,source,target,timeoutMs=2000){
  source=validCode(source);target=validCode(target);
  if(!source||!target)return "invalid";
  if(source===target)return "same";
  if(!api||typeof api.availability!=="function"||typeof api.create!=="function")return "no-api";
- try{const state=await api.availability({sourceLanguage:source,targetLanguage:target});return ["available","downloadable","downloading","unavailable"].includes(state)?state:"unknown";}catch{return "unknown";}
+ let timer;try{const state=await Promise.race([Promise.resolve().then(()=>api.availability({sourceLanguage:source,targetLanguage:target})),new Promise(resolve=>{timer=setTimeout(()=>resolve("unknown"),timeoutMs)})]);return ["available","downloadable","downloading","unavailable"].includes(state)?state:"unknown";}catch{return "unknown";}finally{clearTimeout(timer);}
 }
 export function codeLabel(rows,code){const lower=code.toLowerCase();return rows.find(r=>r[0].toLowerCase()===lower||r[2].toLowerCase()===lower)?.[1]||code}
 export async function deviceTranslate({api,text,source,target,onProgress=()=>{},signal}){

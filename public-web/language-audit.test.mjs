@@ -17,3 +17,5 @@ test("same language and unsupported pair preserve Unicode source and never inven
  const text="नमस्ते 世界 مرحبا ᱥᱟᱱᱛᱟᱲᱤ";assert.deepEqual(await deviceTranslate({text,source:"hi",target:"hi"}),{text,kind:"same"});
  await assert.rejects(deviceTranslate({text,source:"en",target:"sat",api:{availability:async()=>"unavailable",create(){throw Error("must not run")}}}),/not supported/);
 });
+
+test("a stalled availability check times out rather than hanging the UI",async()=>{assert.equal(await pairAvailability({create(){},availability:()=>new Promise(()=>{})},"en","hi",10),"unknown")});

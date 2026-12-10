@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "VidSense Watch Companion",
-  "version": "1.0.0",
-  "description": "Private subtitle companion with viewing-position filtering.",
+  "name": "VidSense AI \u2014 Read, Listen & Learn",
+  "version": "1.1.0",
+  "description": "Read visible web articles and highlighted text, listen aloud, translate on supported devices, and explore video subtitles privately.",
   "minimum_chrome_version": "116",
   "permissions": [
     "activeTab",
@@ -11,13 +11,13 @@
     "storage"
   ],
   "action": {
-    "default_title": "Open VidSense for this tab"
+    "default_title": "Open VidSense AI \u2014 read this page"
   },
   "background": {
     "service_worker": "background.js"
   },
   "side_panel": {
-    "default_path": "index.html"
+    "default_path": "reader.html"
   },
   "icons": {
     "128": "icon-192.png"

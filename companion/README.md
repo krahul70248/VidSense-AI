@@ -1,21 +1,20 @@
-# VidSense Watch Companion
+# VidSense AI — Read, Listen & Learn
 
-A privacy-first Chrome desktop extension and mobile-friendly progressive web app
-(PWA) for authorized subtitles. It shares one interface and local search engine.
+A privacy-first Chrome desktop extension and mobile-friendly progressive web app for accessible web articles, highlighted text, and authorized subtitles.
 
 ## Desktop Chrome (116+)
 
 1. Download or clone the repository branch.
 2. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**,
    and select the `companion` directory.
-3. On a video tab, click the VidSense extension icon. The side panel opens.
+3. On a normal article tab, click the VidSense extension icon. The reader side panel opens. Click **Read this page** or **Read highlighted text**. Use **Listen from here**, **Translate this passage**, or **Explain this passage**. For video click **Watch video**.
 4. Import the matching authorized SRT/VTT subtitles, then click **Sync selected
    browser tab**. Search any dialogue word.
 5. If synchronization is unavailable, set HH:MM:SS manually. If you switch tabs
    or navigate, reconnect. Check subtitles match the exact video/episode.
 
 Only an explicitly authorized tab's visible HTML video clock is read, at most
-twice per second. No permanent broad host permissions, page text reading, subtitle scraping,
+twice per second. No permanent broad host permissions, automatic page text reading, subtitle scraping,
 stream downloading, screen capture, account access or API key. Ambiguous or
 inaccessible video elements are rejected. A polling interval means evidence can
 lag a seek by up to the next successful poll. This does not guarantee compatibility
@@ -117,3 +116,10 @@ uses Poppler and Tesseract on up to ten pages without embedded text, with a
 other language data can be installed by the server operator. OCR is opt-in,
 may make errors, and never sends images to Gemini. The hosted local demo does
 not have the PDF/OCR backend.
+
+### Reading-first extension 1.1.0
+- Explicit Read this page imports visible semantic article/main text from the same authorized active tab (up to 20,000 characters); hidden text, forms, navigation and frames are excluded.
+- Read highlighted text imports only a user selection. No password fields, background collection or cloud transfer by default.
+- Listen from here reads passages in sequence when a device voice is available. Device translation and device AI depend on the browser model; optional private AI requires a configured server.
+- Browser-internal pages, PDF viewers, paywalls and restricted/embedded content are not bypassed. If extraction fails, paste authorized text.
+- Existing unpacked installation: replace the old companion folder with the new release and click Reload on chrome://extensions.

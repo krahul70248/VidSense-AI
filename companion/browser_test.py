@@ -151,5 +151,27 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
     page.get_by_role("button",name="Sync selected browser tab").click()
     expect(page.locator("#syncStatus")).to_contain_text("Sync unavailable")
     assert page.locator("#results").inner_text()==""
+    # Exercise the actual injected function in a real HTML reading target.
+    import re
+    script=(ROOT/"reader-core.js").read_text().split("export function visibleReading()",1)[1]
+    extract="function visibleReading()"+script
+    article=context.new_page()
+    article.route("http://localhost:8765/reading-fixture",lambda route:route.fulfill(status=200,content_type="text/html",body="""<!doctype html><html lang="hi"><title>Reading test</title><body><nav><p>Navigation not content</p></nav><main><h1>गणित की कहानी</h1><article><p>TCP delivers data reliably.</p><p hidden>Hidden secret</p><form><p>Private form</p><input value="secret password"></form><p>यह एक उदाहरण है। <span style="display:none">hidden inline</span></p></article></main></body></html>"""))
+    article.goto("http://localhost:8765/reading-fixture")
+    result=article.evaluate("("+extract+")()")
+    assert "TCP delivers data reliably." in result["text"],result
+    assert "यह एक उदाहरण है।" in result["text"],result
+    assert result["language"]=="hi"
+    for excluded in ["Navigation not content","Hidden secret","Private form","secret password","hidden inline"]:
+        assert excluded not in result["text"],result
+    page.goto(f"chrome-extension://{extension_id}/reader.html")
+    expect(page.get_by_role("button",name="Read this page",exact=True)).to_be_visible()
+    page.get_by_role("button",name="Read this page",exact=True).click()
+    expect(page.locator("#pageAccessStatus")).to_contain_text("Click the VidSense icon again")
+    page.get_by_role("button",name="Try networking lesson").click()
+    expect(page.get_by_role("button",name="Listen from here")).to_be_visible()
+    page.get_by_role("button",name="Translate this passage").click()
+    expect(page.locator('#inlineTranslator textarea')).to_have_value(re.compile("TCP"))
+    print("PASS actual multilingual DOM extraction, sensitive element exclusion, reader-first UI and unauthorized-tab fallback")
     print("PASS unpacked extension UI and unsupported-tab fallback")
     context.close()

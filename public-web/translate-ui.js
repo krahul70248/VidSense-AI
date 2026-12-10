@@ -1,3 +1,4 @@
+import {waitForSpeechVoice} from "./speak-core.js";
 import {deviceTranslate,findLanguages,codeLabel,pairAvailability} from "./translate-core.js";
 let dataPromise;
 export function getLanguageData(){return dataPromise??=fetch("./languages.json").then(r=>{if(!r.ok)throw Error("Language directory unavailable.");return r.json()});}
@@ -23,5 +24,17 @@ export function mountTranslator(root,{getText,sourceEl}={}){
     finally{if(g===generation){q("translate").disabled=false;q("cancel").hidden=true;controller=null;}}
   };
   q("copy").onclick=async()=>{try{await navigator.clipboard.writeText(last);escText(q("status"),"Copied.");}catch{escText(q("status"),"Clipboard access unavailable. Select the translation manually.")}};
-  q("speak").onclick=()=>{if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){escText(q("status"),"Device speech unavailable.");return;}const lang=q("target").value.toLowerCase();const voices=speechSynthesis.getVoices();const voice=voices.find(v=>v.lang.toLowerCase()===lang)||voices.find(v=>v.lang.toLowerCase().split("-")[0]===lang.split("-")[0]);if(!voice){escText(q("status"),"A matching device voice is unavailable.");return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last);u.voice=voice;u.lang=voice.lang;u.onerror=()=>escText(q("status"),"Voice unavailable.");speechSynthesis.speak(u);};
+  let voiceRequest=0;
+  q("speak").onclick=async()=>{
+   const request=++voiceRequest,g=generation;
+   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){escText(q("status"),"Device speech unavailable.");return;}
+   speechSynthesis.cancel();escText(q("status"),"Checking device voices…");
+   let voice;try{voice=await waitForSpeechVoice(speechSynthesis,q("target").value);}catch{voice=null;}
+   if(g!==generation||request!==voiceRequest)return;
+   if(!voice){escText(q("status"),"A matching device voice is unavailable. Enable a voice for this language in device settings; the translation is still available.");return;}
+   const u=new SpeechSynthesisUtterance(last);u.voice=voice;u.lang=voice.lang;
+   const status=t=>{if(g===generation&&request===voiceRequest)escText(q("status"),t);};
+   u.onstart=()=>status("Playing translation…");u.onend=()=>status("Speech finished. Check that you heard the sound.");u.onerror=()=>status("Voice unavailable.");
+   try{speechSynthesis.speak(u);}catch{status("Voice unavailable.");}
+  };
 }

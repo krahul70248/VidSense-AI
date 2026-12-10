@@ -59,8 +59,8 @@ The Python pipeline supports authorized single-video audio extraction, original-
 ### Public learning website (no API key for local tools)
 
 ```bash
-git clone https://github.com/krahul70248/Video-Q-A.git
-cd Video-Q-A
+git clone https://github.com/krahul70248/VidSense-AI.git
+cd VidSense-AI
 python -m http.server 8766 --directory public-web
 ```
 
@@ -124,7 +124,7 @@ node --test public-web/*.test.mjs
 node --test companion/*.test.mjs
 ```
 
-See [GitHub Actions](https://github.com/krahul70248/Video-Q-A/actions) for CI workflows. Offline and mocked regression tests do not certify live AI output quality, actual media downloads or physical-device compatibility.
+See [GitHub Actions](https://github.com/krahul70248/VidSense-AI/actions) for CI workflows. Offline and mocked regression tests do not certify live AI output quality, actual media downloads or physical-device compatibility.
 
 ## About the creator
 

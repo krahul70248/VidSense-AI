@@ -3,7 +3,7 @@ downloader.py
 Handles downloading YouTube audio and compressing it for transcription.
 """
 
-import os
+import subprocess
 import yt_dlp
 
 
@@ -22,5 +22,8 @@ def download_audio(link: str, file_name: str = "audio.mp3") -> str:
 
 def compress_audio(input_file: str, output_file: str = "compressed.mp3") -> str:
     """Compress and resample audio to 16kHz mono using ffmpeg."""
-    os.system(f"ffmpeg -y -i {input_file} -ar 16000 -ac 1 {output_file}")
+    subprocess.run(
+        ["ffmpeg", "-nostdin", "-y", "-i", input_file, "-ar", "16000", "-ac", "1", output_file],
+        check=True,
+    )
     return output_file

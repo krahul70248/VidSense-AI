@@ -1,4 +1,4 @@
-import {INDIA,findLanguages} from "./translate-core.js";
+import {INDIA,findLanguages,pairAvailability} from "./translate-core.js";
 import {getLanguageData,mountTranslator} from "./translate-ui.js";
 const $=id=>document.getElementById(id);
 mountTranslator($("translateWidget"));
@@ -10,3 +10,15 @@ for(const id of ["languageSearch","languageType"])$(id).addEventListener("input"
 $("dirPrev").onclick=()=>{if(page){page--;render()}};$("dirNext").onclick=()=>{page++;render()};
 
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./offline.js").catch(()=>{});
+
+const WORLD=[["ar","العربية","Arabic"],["zh","中文","Chinese"],["es","Español","Spanish"],["fr","Français","French"],["de","Deutsch","German"],["pt","Português","Portuguese"],["ja","日本語","Japanese"],["ko","한국어","Korean"],["ru","Русский","Russian"],["sw","Kiswahili","Swahili"],["id","Bahasa Indonesia","Indonesian"],["tr","Türkçe","Turkish"]];
+let auditEpoch=0;
+const labels={available:"Model available",downloadable:"Download needed",downloading:"Downloading",unavailable:"Unsupported on this device","no-api":"Device API unavailable",same:"Same language",invalid:"Invalid code",unknown:"Not confirmed"};
+function cancelCoverage(){auditEpoch++;$("checkIndia").disabled=false;$("checkWorld").disabled=false;$("stopCoverage").hidden=true;}
+async function coverage(group){cancelCoverage();const g=auditEpoch;$("coverageResults").replaceChildren();$("checkIndia").disabled=true;$("checkWorld").disabled=true;$("stopCoverage").hidden=false;const totals={};let done=0;
+ for(let start=0;start<group.length;start+=4){if(g!==auditEpoch)return;const batch=group.slice(start,start+4);$("coverageStatus").textContent="Checking "+(done+1)+"–"+(done+batch.length)+" / "+group.length+" …";const states=await Promise.all(batch.map(([code])=>pairAvailability(globalThis.Translator,"en",code)));if(g!==auditEpoch)return;for(let i=0;i<batch.length;i++){const [code,native,name]=batch[i],state=states[i];totals[state]=(totals[state]||0)+1;done++;
+ const box=document.createElement("article");box.className="language-item";const title=document.createElement("strong");title.textContent=native+" · "+code;title.dir="auto";const line=document.createElement("span");line.textContent=name+" — "+labels[state];box.append(title,line);$("coverageResults").append(box);
+ }}
+ if(g===auditEpoch){$("coverageStatus").textContent=done+" pairs checked · "+Object.entries(totals).map(([k,v])=>v+" "+labels[k]).join(" · ");cancelCoverage();}
+}
+$("checkIndia").onclick=()=>coverage(INDIA);$("checkWorld").onclick=()=>coverage(WORLD);$("stopCoverage").onclick=()=>{cancelCoverage();$("coverageStatus").textContent="Check cancelled. Partial results remain visible.";};window.addEventListener("pagehide",cancelCoverage);

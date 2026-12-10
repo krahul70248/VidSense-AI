@@ -1,7 +1,7 @@
 import {READER_DEMO,sections,findSections,selectionText,visibleReading,endpointOrigin} from "./reader-core.js";
 const $=id=>document.getElementById(id);
 const extension=location.protocol==="chrome-extension:"&&!!globalThis.chrome?.scripting;
-let notes=new Map(), sourceName="",parts=[],index=0, generation=0, controller=null, sourceGeneration=0, voices=[], sourceLanguage="", readingAll=false, speechEpoch=0;
+let notes=new Map(), sourceName="",parts=[],index=0, generation=0, controller=null, sourceGeneration=0, voices=[], sourceLanguage="", readingAll=false, speechEpoch=0,isSample=false;
 function invalidate(){generation++;controller?.abort();controller=null;$("readerAnswer").hidden=true;$("readerAnswer").textContent="";$("speakAnswer").hidden=true;$("readerAiStatus").textContent="";$("readerExplain").disabled=false;stopVoice();}
 function stopVoice(){readingAll=false;speechEpoch++;if("speechSynthesis" in window)window.speechSynthesis.cancel();}
 function display(){
@@ -9,7 +9,7 @@ function display(){
   $("passage").textContent=parts[index];$("readPosition").textContent=(index+1)+" / "+parts.length;
   $("prev").disabled=index===0;$("next").disabled=index===parts.length-1;$("note").value=notes.get(index)||"";$("noteStatus").textContent=notes.size+" saved passage note(s).";
 }
-function load(text,name,language=""){try{const next=sections(text);parts=next;index=0;notes=new Map();sourceName=name;sourceLanguage=language;$("readerStatus").textContent=name+" · "+parts.length+" passages";$("findStatus").textContent="";display();}catch(e){$("readerStatus").textContent=e.message+" Previous passage unchanged.";}}
+function load(text,name,language=""){try{const next=sections(text);isSample=text===READER_DEMO&&name==="Original networking lesson";parts=next;index=0;notes=new Map();sourceName=name;sourceLanguage=language;$("readerStatus").textContent=name+" · "+parts.length+" passages";$("findStatus").textContent="";display();}catch(e){$("readerStatus").textContent=e.message+" Previous passage unchanged.";}}
 $("readerDemo").onclick=()=>{sourceGeneration++;load(READER_DEMO,"Original networking lesson");};
 $("readerLoad").onclick=()=>{sourceGeneration++;load($("readerPaste").value,"Pasted reading");};
 $("textFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;const g=++sourceGeneration;try{if(file.size>2_000_000)throw Error("File must be under 2 MB.");const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());if(g===sourceGeneration)load(text,file.name);}catch(err){if(g===sourceGeneration)$("readerStatus").textContent=err.message;}finally{e.target.value="";}};
@@ -68,3 +68,5 @@ $("quickTutor").onclick=()=>{$("deviceTutor").scrollIntoView({block:"start"});$(
 if(location.hash==="#discovery"){try{const raw=sessionStorage.getItem("vidsense.discovery.read");sessionStorage.removeItem("vidsense.discovery.read");if(raw){const {id,lang}=JSON.parse(raw);import("./discovery-core.js").then(({getTopic})=>{const t=getTopic(id);if(t&&["en","hi"].includes(lang)){sourceGeneration++;load(t.lesson[lang],t[lang],lang);$("readingCard").scrollIntoView({block:"start"});}}).catch(()=>{});}}catch{}}
 
 if(location.hash==="#research"){try{const raw=sessionStorage.getItem("vidsense.research.title");sessionStorage.removeItem("vidsense.research.title");if(raw){const d=JSON.parse(raw);if(typeof d.title==="string"&&typeof d.url==="string"&&d.url.startsWith("https://doi.org/")){sourceGeneration++;load("Paper title only (not full paper): "+d.title+"\n\nOriginal DOI: "+d.url+"\nPublished: "+d.date,"Research metadata");$("readingCard").scrollIntoView({block:"start"});}}}catch{}}
+
+const bookmarkKey="vidsense.reader.sampleIndex";let bookmark=null;try{const v=sessionStorage.getItem(bookmarkKey);if(v!==null&&/^([0-2])$/.test(v))bookmark=Number(v);}catch{}$("resumeReader").hidden=bookmark===null;$("resumeReader").onclick=()=>{if(bookmark===null)return;$("readerDemo").click();index=Math.min(bookmark,parts.length-1);display();};window.addEventListener("pagehide",()=>{if(isSample){try{sessionStorage.setItem(bookmarkKey,String(index));}catch{}}});

@@ -70,6 +70,11 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
             expect(page.locator("#results")).not_to_contain_text("Future cue")
             actual=page.evaluate("async()=>{const m=await import('/core.js');return m.readClock()}")
             assert 2 <= actual["seconds"] < 3
+            page.locator("#manual").fill("00:00:00")
+            page.get_by_role("button",name="Set time",exact=True).click()
+            expect(page.locator("#results")).not_to_contain_text("First cue")
+            page.get_by_role("button",name="Follow video clock").click()
+            expect(page.locator("#results")).to_contain_text("First cue")
             page.locator("#video").evaluate("(v)=>v.currentTime=0")
             expect(page.locator("#results")).not_to_contain_text("First cue")
             # Reload offline after the service worker completes installation.

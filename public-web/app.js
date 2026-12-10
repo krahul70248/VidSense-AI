@@ -39,7 +39,7 @@ function load(raw,name,isDemo=false){
     resetPosition(isDemo?45:0);
   }catch(e){$("source").textContent=e.message+" Previous subtitles unchanged.";}
 }
-$("demo").onclick=()=>{sourceGeneration++;load(DEMO,"Original mystery demo",true);};
+$("demo").onclick=()=>{sourceGeneration++;clearPlayer();load(DEMO,"Original mystery demo",true);};
 $("loadPaste").onclick=()=>{sourceGeneration++;load($("paste").value,"Pasted subtitles");};
 $("subtitle").onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
@@ -53,6 +53,10 @@ $("subtitle").onchange=async e=>{
 $("setTime").onclick=()=>{try{resetPosition(parseClock($("manual").value));}catch(e){$("syncStatus").textContent=e.message;}};
 $("questionForm").onsubmit=e=>{e.preventDefault();clearAI();query=$("query").value;render();};
 const video=$("video");
+function clearPlayer(){video.pause();if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}video.removeAttribute("src");video.load();video.hidden=true;$("followVideo").hidden=true;}
+function followVideo(){if(!video.getAttribute("src"))return;clearAI();epoch++;mode="local";seconds=video.readyState>=1&&!video.seeking?video.currentTime:NaN;$("syncStatus").textContent="Following the selected video clock. Check that your subtitles match.";render();}
+$("followVideo").onclick=followVideo;
+video.addEventListener("play",()=>{if(mode!=="local")followVideo();});
 if(!extension) $("endpoint").value=location.origin;
 $("explain").onclick=async()=>{
   const q=$("query").value.trim()||"Briefly recap the recent dialogue.";
@@ -100,8 +104,9 @@ $("explain").onclick=async()=>{
 $("videoFile").onchange=e=>{
   const file=e.target.files[0];if(!file)return;
   clearAI();epoch++;mode="local";seconds=NaN;video.pause();
+  if(demo){cues=[];demo=false;query="";$("query").value="";$("source").textContent="Select matching subtitles for your own video.";}
   if(objectURL)URL.revokeObjectURL(objectURL);
-  objectURL=URL.createObjectURL(file);video.src=objectURL;video.hidden=false;
+  objectURL=URL.createObjectURL(file);video.src=objectURL;video.hidden=false;$("followVideo").hidden=false;
   $("syncStatus").textContent="Local video selected. Position follows playback.";render();
 };
 for(const event of ["timeupdate","seeked","loadedmetadata"])video.addEventListener(event,()=>{
@@ -109,7 +114,7 @@ for(const event of ["timeupdate","seeked","loadedmetadata"])video.addEventListen
 });
 video.addEventListener("seeking",()=>{if(mode==="local"){seconds=NaN;render();}});
 video.addEventListener("error",()=>{if(mode==="local"){seconds=NaN;$("syncStatus").textContent="This video format could not play. Choose another or set manual time.";render();}});
-window.addEventListener("pagehide",()=>{if(objectURL)URL.revokeObjectURL(objectURL);});
+window.addEventListener("pagehide",event=>{video.pause();if(objectURL&&!event.persisted)URL.revokeObjectURL(objectURL);});
 let boundTarget=null;
 async function syncTab(){
   if(mode!=="tab"||busy)return;busy=true;const request=epoch;
@@ -141,7 +146,13 @@ if(extension){
 }
 render();
 
-$("playDemo")?.addEventListener("click",()=>{sourceGeneration++;load(DEMO,"Original illustrated mystery",true);clearAI();epoch++;mode="local";seconds=NaN;$("manual").value="00:00:00";video.pause();if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}video.src=video.canPlayType('video/webm; codecs="vp9"')?"sample-scene.webm":"sample-scene.mp4";video.hidden=false;$("localPlayer").open=true;$("syncStatus").textContent="Sample video · play or seek; dialogue follows the player clock.";render();video.play().catch(()=>{$("syncStatus").textContent="Tap play to start the sample video.";});});
+$("playDemo")?.addEventListener("click",()=>{sourceGeneration++;load(DEMO,"Original illustrated mystery",true);clearAI();epoch++;mode="local";seconds=NaN;$("manual").value="00:00:00";video.pause();if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}video.src=video.canPlayType('video/webm; codecs="vp9"')?"sample-scene.webm":"sample-scene.mp4";video.hidden=false;$("followVideo").hidden=false;$("localPlayer").open=true;$("syncStatus").textContent="Sample video · play or seek; dialogue follows the player clock.";render();video.play().catch(()=>{$("syncStatus").textContent="Tap play to start the sample video.";});});
+const resumeKey="vidsense.sample.position";
+let savedSample=null;
+try{const raw=sessionStorage.getItem(resumeKey);if(raw!==null&&Number.isFinite(Number(raw))&&Number(raw)>=0&&Number(raw)<=180)savedSample=Number(raw);}catch{}
+$("resumeDemo").hidden=savedSample===null;
+$("resumeDemo").onclick=()=>{if(savedSample===null)return;const resumeAt=savedSample;sourceGeneration++;load(DEMO,"Original illustrated mystery",true);clearAI();epoch++;mode="local";seconds=NaN;clearPlayer();video.addEventListener("loadedmetadata",()=>{if(demo&&mode==="local"&&!objectURL){video.currentTime=Math.min(resumeAt,video.duration||resumeAt);video.pause();$("syncStatus").textContent="Sample resumed at saved position. Tap play when ready.";}},{once:true});video.src=video.canPlayType('video/webm; codecs="vp9"')?"sample-scene.webm":"sample-scene.mp4";video.hidden=false;$("followVideo").hidden=false;$("localPlayer").open=true;render();};
+window.addEventListener("pagehide",()=>{if(demo&&mode==="local"&&!objectURL&&Number.isFinite(video.currentTime)){try{sessionStorage.setItem(resumeKey,String(Math.min(180,Math.max(0,video.currentTime))));}catch{}}});
 if(location.hash==="#demo")$("playDemo")?.click();
 
 $("speakDemo")?.addEventListener("click",()=>{if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){$("demoVoiceStatus").textContent="Read aloud is unavailable on this device.";return;}const u=new SpeechSynthesisUtterance($("demoAnswer").textContent);u.lang="hi-IN";u.onend=()=>$("demoVoiceStatus").textContent="Reading finished.";u.onerror=()=>$("demoVoiceStatus").textContent="Device voice unavailable. Try reading the explanation onscreen.";speechSynthesis.cancel();speechSynthesis.speak(u);$("demoVoiceStatus").textContent="Speaking with device voice…";});

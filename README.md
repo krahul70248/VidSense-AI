@@ -327,3 +327,13 @@ This is **not** a direct integration with Prime Video, MX Player, Netflix,
 or other protected streaming services. It does not download protected content,
 capture screens, sync playback, or extract subtitles from a streaming account.
 Availability of authorized subtitle files varies by title and service.
+
+## Desktop browser extension + mobile companion
+
+The [companion directory](companion/) contains a Chrome 116+ side panel extension
+and a responsive offline-capable web app for Android/iPhone browsers. No broad
+host permissions or API key. Import matching authorized SRT/VTT subtitles, then
+sync the explicitly selected browser tab's accessible video clock or enter
+the playback time manually. Mobile users can also play an authorized local video
+inside the web app and sync its clock. See [installation and limitations](companion/README.md).
+This is not a protected-stream or native OTT app integration.

@@ -9,8 +9,8 @@
   <link rel="manifest" href="webmanifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
-</head>
-<body>
+<link rel="stylesheet" href="workspace-nav.css"></head>
+<body><nav id="workspaceNav" aria-label="Workspace navigation"><a id="workspaceBack" href="index.html">← Back / वापस</a><a id="workspaceHome" href="index.html">⌂ Home / मुख्यपृष्ठ</a><label>Controls / भाषा <select id="workspaceLanguage" aria-label="Control language"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><button id="workspaceVoice" type="button">🔊 Voice test / आवाज़</button><p id="workspaceHint"></p><p id="workspaceVoiceStatus" role="status"></p></nav>
 <main>
 <header><span class="brand-mark" aria-hidden="true">▶</span><div><p class="eyebrow">VIDSENSE AI</p><h1>Watch Companion</h1></div><span class="badge">LOCAL</span></header>
 <p class="intro">Understand the dialogue. Stay in the story.</p><a class="button secondary" href="reader.html">Read &amp; Learn · books and webpages</a>
@@ -48,5 +48,5 @@
 <section class="card"><h2>Private device AI tutor</h2><div id="deviceTutor"></div></section><section class="card"><h2>Remember this idea</h2><button id="studyBridge">Make a study card</button><p id="studyBridgeStatus" role="status"></p><p><a href="study.html">Open study queue</a> · <a href="languages.html">Language Lab</a></p></section><section class="card"><h2>On-device translation</h2><details><summary>Open translator</summary><div id="inlineTranslator"></div></details></section><section class="card"><h2>Learn more about this topic</h2><div id="relatedLearning"></div></section><footer>Private by design · No account · No protected-stream capture.<br>Local keyword evidence; optional AI with a configured server. The original demo includes an authored Hinglish explanation. Native OTT apps are not synced.</footer>
 </main>
 <script type="module" src="app.js"></script>
-<script type="module" src="learning-integrations.js"></script><script type="module" src="discovery-extension.js"></script></body>
+<script type="module" src="learning-integrations.js"></script><script type="module" src="discovery-extension.js"></script><script type="module" src="workspace-nav.js"></script></body>
 </html>

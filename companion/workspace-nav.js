@@ -1,0 +1,49 @@
+// Local-only navigation and accessibility preferences. No content or browsing history persisted.
+const pages=new Set(["","index","reader","watch","study","languages","discover","strengths","pathways","ask","start"]);
+function knownPath(url){return pages.has(url.pathname.split("/").pop().replace(/\.html$/,""));}
+const nav=document.querySelector("#workspaceNav");
+if(nav){
+ const back=nav.querySelector("#workspaceBack"),home=nav.querySelector("#workspaceHome");
+ try{const previous=new URL(document.referrer);if(previous.origin===location.origin&&knownPath(previous)&&previous.pathname!==location.pathname){
+  back.href=previous.pathname+previous.search+previous.hash;
+  back.addEventListener("click",event=>{if(history.length>1){event.preventDefault();history.back();}});
+ }}catch{}
+ const pref=nav.querySelector("#workspaceLanguage");
+ const words={
+ "Start / Install":"शुरू करें / इंस्टॉल","VidSense AI home":"मुखपृष्ठ","Language Lab":"भाषा प्रयोगशाला","Knowledge Hub":"ज्ञान केंद्र","Ask freely":"खुलकर पूछें","Read":"पढ़ें","Watch":"वीडियो","Study":"अभ्यास","Languages":"भाषाएँ","Home":"मुखपृष्ठ","Discover":"खोजें","Your potential":"अपनी क्षमता","Path Studio":"अपना रास्ता","Install":"इंस्टॉल करें",
+ "Watch Companion":"वीडियो समझें","Read & Learn":"पढ़ें और सीखें","Remember & Apply":"याद करें और प्रयोग करें","1 · Your subtitles":"1 · वीडियो के उपशीर्षक","2 · Viewing position":"2 · वीडियो का समय","3 · Ask about the scene":"3 · दृश्य के बारे में पूछें","Try demo":"नमूना आजमाएँ","Play sample video":"नमूना वीडियो चलाएँ","Resume sample video":"नमूना वीडियो जारी रखें","Open SRT / VTT":"उपशीर्षक फ़ाइल चुनें","Paste subtitles instead":"उपशीर्षक चिपकाएँ","Viewing time (HH:MM:SS)":"वीडियो का समय (HH:MM:SS)","Set time":"समय सेट करें","Play your own local video (optional)":"अपना वीडियो चलाएँ (वैकल्पिक)","Choose an authorized local video":"अनुमति वाला वीडियो चुनें","Follow video clock":"वीडियो के समय से जोड़ें","Question or keyword":"सवाल या शब्द","Find dialogue":"संवाद खोजें","Listen to Hinglish explanation":"हिंग्लिश में सुनें","Read & Learn · books and webpages":"किताबें और वेब पेज पढ़ें","Back to video companion":"वीडियो पर वापस जाएँ",
+ "1 · Bring your reading":"1 · पढ़ने की सामग्री लाएँ","2 · Read at your pace":"2 · अपनी गति से पढ़ें","Open sample book chapter":"नमूना अध्याय खोलें","Try networking lesson":"नेटवर्किंग का पाठ आजमाएँ","Resume sample reading":"पिछला नमूना पाठ जारी रखें","Open TXT or Markdown":"TXT या Markdown फ़ाइल खोलें","Paste a passage":"पाठ चिपकाएँ","Load passage":"पाठ खोलें","Find phrase in reading":"पाठ में शब्द खोजें","Find next":"अगला खोजें","Previous":"पिछला","Next":"अगला","Text size":"अक्षर का आकार","Read passage aloud":"पाठ सुनें","Stop voice":"आवाज़ रोकें","Device voice":"डिवाइस की आवाज़","Speech speed":"बोलने की गति","Your note for this passage":"इस पाठ पर अपना नोट","Save passage note":"नोट सहेजें","Export study notes":"नोट डाउनलोड करें",
+ "Private device AI tutor":"डिवाइस का निजी AI शिक्षक","Model language":"मॉडल की भाषा","Teaching mode":"समझाने का तरीका","Your question or explanation":"आपका सवाल या व्याख्या","Explain current source with device AI":"डिवाइस AI से समझें","Cancel tutor":"शिक्षक रोकें","Practice recall in Study mode":"अभ्यास में याद करें","Practice without AI":"बिना AI के अभ्यास करें","Remember this idea":"इस विचार को याद रखें","Make a study card":"अभ्यास कार्ड बनाएँ","Open my review queue":"मेरे अभ्यास कार्ड खोलें","Find related learning resources":"संबंधित सीखने के स्रोत खोजें","Open on-device translator":"डिवाइस अनुवाद खोलें","Learn more about this topic":"इस विषय पर अधिक सीखें",
+ "Your review queue":"आपके अभ्यास कार्ड","Try 3 networking cards":"3 नेटवर्किंग कार्ड आजमाएँ","Export my cards":"मेरे कार्ड डाउनलोड करें","Restore or merge exported cards (JSON)":"कार्ड वापस लाएँ (JSON)","Recall before revealing":"उत्तर देखने से पहले याद करें","Reveal reference answer":"संदर्भ उत्तर देखें","Make your own learning card":"अपना अभ्यास कार्ड बनाएँ","Question":"सवाल","Reference answer":"संदर्भ उत्तर","Source / evidence (optional)":"स्रोत / प्रमाण (वैकल्पिक)","Add to review queue":"अभ्यास में जोड़ें","Return to reading":"पढ़ने पर लौटें","Return to video":"वीडियो पर लौटें","Continue your lesson":"अपना पाठ जारी रखें",
+ "Translate lab":"अनुवाद प्रयोगशाला","Source language code":"मूल भाषा का कोड","Target language code":"लक्ष्य भाषा का कोड","Text to translate":"अनुवाद के लिए पाठ","Translate on this device":"डिवाइस पर अनुवाद करें","Listen to translation":"अनुवाद सुनें","Copy translation":"अनुवाद कॉपी करें","Search language name or code":"भाषा का नाम या कोड खोजें","Choose your device":"अपना डिवाइस चुनें","Install VidSense AI":"VidSense AI इंस्टॉल करें","Start reading now":"पढ़ना शुरू करें","Try video demo":"वीडियो का नमूना आजमाएँ","Try study mode":"अभ्यास आजमाएँ","Start here / Install":"यहाँ शुरू करें / इंस्टॉल"
+ };
+ const saved=new WeakMap();
+ const elements="button,a,label,summary,h1,h2,h3,option";
+ function translate(){
+  document.querySelectorAll(elements).forEach(el=>{
+   if(nav.contains(el)||el.closest("#results,#passage,#answerText,#resources,#topicGrid,#guidance,#relatedLearning"))return;
+   for(const n of el.childNodes){if(n.nodeType!==Node.TEXT_NODE)continue;const raw=n.nodeValue,trim=raw.trim();const old=saved.get(n);
+    if(pref.value==="hi"&&words[trim]){saved.set(n,{original:raw,translated:raw.replace(trim,words[trim])});n.nodeValue=raw.replace(trim,words[trim]);}
+    if(pref.value==="en"&&old&&raw===old.translated){n.nodeValue=old.original;saved.delete(n);}
+   }
+  });
+  document.querySelector("#workspaceHint").textContent=pref.value==="hi"?"मुख्य बटन हिंदी में हैं। बाकी पाठ अपनी भाषा के विकल्प से चुनें।":"Main controls in your selected language; individual lessons have their own language options.";
+ }
+ try{pref.value=localStorage.getItem("vidsense.controlsLang")==="hi"?"hi":"en"}catch{}
+ pref.addEventListener("change",()=>{try{localStorage.setItem("vidsense.controlsLang",pref.value)}catch{}translate()});
+ translate();
+ // Speech test is user-triggered; speech events cannot establish audible quality.
+ const test=nav.querySelector("#workspaceVoice"),status=nav.querySelector("#workspaceVoiceStatus");let active=null,timer=null;
+ function stop(){if(timer)clearTimeout(timer);timer=null;active=null;window.speechSynthesis?.cancel();}
+ test.addEventListener("click",()=>{
+  stop();const hi=pref.value==="hi";const say=(en,hn)=>status.textContent=hi?hn:en;
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){say("Voice is unavailable on this device.","इस डिवाइस पर आवाज़ उपलब्ध नहीं है।");return;}
+  const u=new SpeechSynthesisUtterance(hi?"नमस्ते। सीखने की शुरुआत करें।":"Hello. Let's start learning.");active=u;u.lang=hi?"hi-IN":"en-US";const voices=speechSynthesis.getVoices();const exact=voices.find(v=>v.lang.toLowerCase().startsWith(hi?"hi":"en"));if(exact)u.voice=exact;
+  u.onstart=()=>{if(active===u)say("Voice started. Listen and check the sound.","आवाज़ शुरू हुई। सुनकर जाँचें।");};
+  u.onend=()=>{if(active===u){clearTimeout(timer);active=null;say("Speech finished. If you heard nothing, check volume and device voices.","बोलना पूरा। सुनाई न दे तो वॉल्यूम और डिवाइस की आवाज़ जाँचें।");}};
+  u.onerror=()=>{if(active===u){clearTimeout(timer);active=null;say("Voice failed. Use text or another device voice.","आवाज़ नहीं चली। पाठ पढ़ें या दूसरी डिवाइस आवाज़ चुनें।");}};
+  say("Starting voice test…","आवाज़ की जाँच शुरू…");timer=setTimeout(()=>{if(active===u){stop();say("No speech completion detected. Check voice settings.","आवाज़ पूरी होने की पुष्टि नहीं हुई। सेटिंग जाँचें।");}},12000);
+  try{speechSynthesis.speak(u)}catch{stop();say("Voice could not start.","आवाज़ शुरू नहीं हुई।");}
+ });
+ window.addEventListener("pagehide",stop);
+}

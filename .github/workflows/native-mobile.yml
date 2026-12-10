@@ -38,6 +38,8 @@ jobs:
           python -m pip install Pillow
           python scripts/brand.py android
           test -f android/app/src/main/assets/public/index.html
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v3
       - name: Install Android SDK 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Compile debug APK and unsigned release App Bundle

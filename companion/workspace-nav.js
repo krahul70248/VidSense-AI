@@ -1,5 +1,5 @@
 // Local-only navigation and accessibility preferences. No content or browsing history persisted.
-const pages=new Set(["","index","reader","watch","study","languages","discover","strengths","pathways","ask","start"]);
+const pages=new Set(["","index","reader","watch","study","languages","discover","strengths","pathways","ask","start","speak"]);
 function knownPath(url){return pages.has(url.pathname.split("/").pop().replace(/\.html$/,""));}
 const nav=document.querySelector("#workspaceNav");
 if(nav){

@@ -1,5 +1,5 @@
-const CACHE="vidsense-5";
-const FILES=["./study.html","./study.js","./study-core.js","./study-bridge.js","./tutor-core.js","./tutor-ui.js","./translate-core.js","./translate-ui.js","./languages.html","./languages.js","./languages.json","./language-data-attribution.txt","./language-data-license.txt","./landing.css","./learning-integrations.js","./index.html","./reader.html","./reader.js","./reader-core.js","./style.css","./app.js","./core.js","./webmanifest.json","./icon-192.png","./icon-512.png"];
+const CACHE="vidsense-6";
+const FILES=["./discover.html","./discover.js","./discovery-core.js","./discovery.css","./discovery-links.js","./discovery-extension.js","./offline-register.js","./study.html","./study.js","./study-core.js","./study-bridge.js","./tutor-core.js","./tutor-ui.js","./translate-core.js","./translate-ui.js","./languages.html","./languages.js","./languages.json","./language-data-attribution.txt","./language-data-license.txt","./landing.css","./learning-integrations.js","./index.html","./reader.html","./reader.js","./reader-core.js","./style.css","./app.js","./core.js","./webmanifest.json","./icon-192.png","./icon-512.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("vidsense-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{

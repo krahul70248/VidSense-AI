@@ -42,3 +42,5 @@ window.addEventListener("pagehide",()=>{stopVoice();controller?.abort();});
 if(!extension&&"serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("./offline.js").catch(()=>{});
 
 if(location.hash==="#demo")$("readerDemo").click();
+
+if(location.hash==="#discovery"){try{const raw=sessionStorage.getItem("vidsense.discovery.read");sessionStorage.removeItem("vidsense.discovery.read");if(raw){const {id,lang}=JSON.parse(raw);import("./discovery-core.js").then(({getTopic})=>{const t=getTopic(id);if(t&&["en","hi"].includes(lang)){sourceGeneration++;load(t.lesson[lang],t[lang]);$("readingCard").scrollIntoView({block:"start"});}}).catch(()=>{});}}catch{}}

@@ -181,19 +181,21 @@ with left_col:
                 db = generate_embeddings(transcript)
                 st.session_state.db = db
 
-                # Summary is optional; failure must not block a student's questions.
-                st.write("📝 Preparing optional summary…")
-                try:
-                    st.session_state.summary = summarize_url(transcript)
-                except Exception:
-                    st.session_state.summary = None
-                    st.warning("Summary unavailable, but Q&A is ready.")
-
                 st.session_state.processed = True
                 status.update(label="✅ Ready to chat!", state="complete")
 
         except Exception as exc:
             st.error(f"❌ Error during processing: {exc}")
+
+    # Make time-consuming summarization opt-in, so students can ask questions immediately.
+    if st.session_state.processed and st.session_state.summary is None:
+        if st.button("📝 Generate summary", use_container_width=True):
+            try:
+                with st.spinner("Creating study summary…"):
+                    st.session_state.summary = summarize_url(st.session_state.transcript)
+                st.rerun()
+            except Exception:
+                st.warning("Summary unavailable. You can still ask questions about the transcript.")
 
     # ── Summary panel ─────────────────────────────────────────────────────────
     if st.session_state.summary:

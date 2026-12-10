@@ -50,8 +50,9 @@ export function mountPilot(section){
   epoch++;active?.abort();active=null;releaseAudio();output.textContent="";output.hidden=true;
   status.textContent=message;cancel.hidden=true;buttons.forEach(b=>b.disabled=false);
  }
- for(const el of [text,source,target,consent])el.addEventListener("input",()=>reset());
- cancel.addEventListener("click",()=>reset("Cancelled. No further response will be shown; the server may already have received your text."));
+ for(const el of [text,source,target])el.addEventListener("input",()=>{consent.checked=false;reset();});
+ consent.addEventListener("input",()=>reset());
+ cancel.addEventListener("click",()=>{consent.checked=false;reset("Cancelled. No further response will be shown; the server may already have received your text.");});
  form.addEventListener("submit",async e=>{
   e.preventDefault();
   const kind=e.submitter?.dataset.action;if(!kind)return;
@@ -60,6 +61,7 @@ export function mountPilot(section){
   const values={text:text.value,source:source.value,target:target.value};
   try{pilotPayload(kind,values)}catch(err){status.textContent=err.message;return;}
   if(navigator.onLine===false){status.textContent="You are offline. Use the existing local learning tools.";return;}
+  consent.checked=false; // Consent is consumed before sending this exact payload.
   const mine=epoch,controller=new AbortController();active=controller;
   buttons.forEach(b=>b.disabled=true);cancel.hidden=false;status.textContent="Contacting the optional free cloud pilot…";
   let timedOut=false;
@@ -78,6 +80,6 @@ export function mountPilot(section){
   }finally{clearTimeout(timer);if(mine===epoch){active=null;buttons.forEach(b=>b.disabled=false);cancel.hidden=true;consent.checked=false;}}
  });
  if(audio)audio.addEventListener("error",()=>{if(objectURL){releaseAudio();status.textContent="Unable to play cloud audio. Continue with text or device voices."; }});
- window.addEventListener("pagehide",()=>reset());
+ window.addEventListener("pagehide",()=>{consent.checked=false;reset();});
 }
 if(typeof document!=="undefined")mountPilot(document.querySelector("[data-cloud-pilot]"));

@@ -15,3 +15,37 @@ jobs:
       - name: Run isolated Python unit tests
         working-directory: VideoQnA
         run: python -m unittest discover -s tests -v
+      - name: Compile Python sources
+        working-directory: VideoQnA
+        run: python -m compileall -q Video app.py main.py
+  student-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install streamlit
+      - name: Execute Streamlit student journey
+        working-directory: VideoQnA
+        run: python -m unittest discover -s integration -v
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install streamlit playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Browser smoke test
+        working-directory: VideoQnA
+        env:
+          GEMINI_API_KEY: ""
+        run: |
+          python -m streamlit run app.py --server.headless true --server.port 8501 --browser.gatherUsageStats false > /tmp/vidsense.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8501/_stcore/health; then break; fi
+            sleep 1
+          done
+          python integration/browser_smoke.py

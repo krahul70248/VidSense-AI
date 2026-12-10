@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "VidSense Watch Companion",
+  "version": "1.0.0",
+  "description": "Private subtitle companion with viewing-position filtering.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "sidePanel",
+    "storage"
+  ],
+  "action": {
+    "default_title": "Open VidSense for this tab"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "icons": {
+    "128": "icon-192.png"
+  },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ]
+}

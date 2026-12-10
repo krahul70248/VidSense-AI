@@ -1,0 +1,86 @@
+# VidSense Watch Companion
+
+A privacy-first Chrome desktop extension and mobile-friendly progressive web app
+(PWA) for authorized subtitles. It shares one interface and local search engine.
+
+## Desktop Chrome (116+)
+
+1. Download or clone the repository branch.
+2. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**,
+   and select the `companion` directory.
+3. On a video tab, click the VidSense extension icon. The side panel opens.
+4. Import the matching authorized SRT/VTT subtitles, then click **Sync selected
+   browser tab**. Search any dialogue word.
+5. If synchronization is unavailable, set HH:MM:SS manually. If you switch tabs
+   or navigate, reconnect. Check subtitles match the exact video/episode.
+
+Only an explicitly authorized tab's visible HTML video clock is read, at most
+twice per second. No permanent broad host permissions, page text reading, subtitle scraping,
+stream downloading, screen capture, account access or API key. Ambiguous or
+inaccessible video elements are rejected. A polling interval means evidence can
+lag a seek by up to the next successful poll. This does not guarantee compatibility
+with YouTube or any protected OTT player. No direct native app integration.
+
+## Android and iPhone
+
+The mobile Chrome extension is not supported like on desktop. Serve this directory
+over HTTPS as a static website, then open it in a mobile browser; use the browser's
+Add to Home Screen / Install feature where available. For local testing:
+
+```sh
+cd companion
+python -m http.server 8765
+```
+
+Open http://localhost:8765 on the same machine. The web app caches its static
+shell after first successful load; subtitle files and video files are not
+persisted or transmitted. Play an authorized local video inside the web app
+to use its real playback clock, or enter the viewing time manually for another
+player. Browser support for particular video codecs depends on the device.
+
+## Evidence and limitations
+
+Only subtitle cues whose end timestamp is at or before the viewing position
+are searched. Rewind hides later evidence. Matching is lexical (not machine
+translation or AI); the original demo includes an authored Hinglish explanation.
+For AI tutoring, the separate Streamlit Watch Companion uses configured Gemini.
+By default the extension runs locally. The optional AI bridge sends selected text to your configured server; the provider key is never entered in the extension.
+No guaranteed real-time or spoiler-free AI answers; incorrect user-supplied
+subtitle alignment can expose mismatched dialogue.
+
+## Tests
+
+```sh
+node --test companion/core.test.mjs
+```
+
+The GitHub Actions browser job runs responsive desktop/mobile checks, local
+video seek timing, offline reload, unpacked extension loading, and unavailable
+tab fallback. A real browser toolbar interaction with a live OTT site is not
+part of the automated test.
+
+## Optional AI for extension and mobile
+
+Run the shared token-protected API from the repository root:
+
+```sh
+pip install -r companion_api_requirements.txt
+# Configure GEMINI_API_KEY and VIDSENSE_ACCESS_TOKEN in your environment.
+# Generate a private token with: python -c "import secrets; print(secrets.token_urlsafe(32))"
+uvicorn companion_api:app --host 127.0.0.1 --port 8000
+```
+
+Open http://localhost:8000 on desktop (or your HTTPS deployment on mobile).
+Expand **AI explanation / translation**, enter the server origin and private
+companion access token, and choose a language. The Gemini key remains on the
+server. For the extension use the same origin and approve its explicit host
+permission prompt. Only up to six matching watched cues and the question are
+sent to the configured server; no media files or browsing history. The server
+validates the cutoff, bounds requests and requires a bearer token. The local
+evidence remains available during provider failures. Rewinding invalidates
+outdated answers. Models can still speculate or use outside knowledge.
+
+Deploy the companion API/mobile PWA with `Dockerfile.companion` on a container
+host offering HTTPS. Set the two secrets in the hosting dashboard; do not commit
+them. No public instance/API key is provisioned by this repository. A shared
+token is intended for a private deployment, not a public multi-user service.

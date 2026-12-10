@@ -282,3 +282,63 @@ python main.py --url "https://www.youtube.com/watch?v=VIDEO_ID" --question "Expl
 ```
 
 Offline unit tests verify study preferences, quiz instructions, export evidence and existing safety regressions. Live model quality and actual multilingual answers require separate inference testing with configured credentials.
+
+## Quick real-world smoke test (no API key)
+
+From `VideoQnA`, install Streamlit (`python -m pip install streamlit`) and run
+`python -m streamlit run app.py`. Choose **Try a sample lesson**, load it, and
+search for "backpropagation". The local keyword engine, transcript export, and
+extractive overview work without external AI services. This mode does not
+generate tutoring answers, translate text, or grade quizzes. For those features
+set GEMINI_API_KEY; for semantic retrieval install the full requirements and
+select the semantic engine. BART summarization remains optional and English-oriented.
+Whisper now defaults to base and preserves the original spoken language;
+set WHISPER_MODEL=medium for a potentially more accurate but slower model.
+Gemini uses the google-genai SDK and GEMINI_MODEL (default gemini-2.5-flash).
+
+Run UI integration tests (actual Streamlit widget execution, mocked Gemini):
+```bash
+cd VideoQnA
+python -m pip install streamlit
+python -m unittest discover -s integration -v
+```
+The tests cover all seven learning-mode request paths, language selection,
+sample and pasted transcripts, evidence search, clear session, invalid URL,
+and provider failure. These tests do not verify live YouTube or Gemini output
+quality, semantic-model performance, or browser visual layout.
+
+
+## Watch Companion (authorized subtitles)
+
+Open **Watch Companion** from the Streamlit sidebar. Try the original fictional
+mystery demo at 45 seconds and search for "forged". Search "clock tower" to
+verify that future dialogue is excluded; change the viewing point to 140
+seconds to see the later cue. Rewind to 45 seconds to hide it again.
+
+For your own video, podcast or streaming title, supply an authorized UTF-8
+SRT or WebVTT subtitle file (up to 2 MB) or paste subtitle text. Keep playback
+open separately and enter the current viewing position in seconds. Local
+keyword search shows timestamped cues ending at or before that position.
+Optional Gemini explanations send selected cues and the question to Gemini;
+the model may still speculate, so use local mode for strict subtitle-only
+evidence. The sample Hinglish explanation is authored demo text.
+
+This is **not** a direct integration with Prime Video, MX Player, Netflix,
+or other protected streaming services. It does not download protected content,
+capture screens, sync playback, or extract subtitles from a streaming account.
+Availability of authorized subtitle files varies by title and service.
+
+## Desktop browser extension + mobile companion
+
+The [companion directory](companion/) contains a Chrome 116+ side panel extension
+and a responsive offline-capable web app for Android/iPhone browsers. No broad
+host permissions or API key. Import matching authorized SRT/VTT subtitles, then
+sync the explicitly selected browser tab's accessible video clock or enter
+the playback time manually. Mobile users can also play an authorized local video
+inside the web app and sync its clock. See [installation and limitations](companion/README.md).
+This is not a protected-stream or native OTT app integration.
+
+The companion now also includes an optional token-protected AI bridge and
+container deployment file (`Dockerfile.companion`). The same server hosts the
+mobile PWA and uses the original Gemini tutor. See
+[setup and privacy details](companion/README.md#optional-ai-for-extension-and-mobile).

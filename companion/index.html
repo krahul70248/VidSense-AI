@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121b2d">
+  <meta name="description" content="Private spoiler-aware subtitle companion">
+  <title>VidSense · Watch Companion</title>
+  <link rel="manifest" href="webmanifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header><span class="brand-mark" aria-hidden="true">▶</span><div><p class="eyebrow">VIDSENSE AI</p><h1>Watch Companion</h1></div><span class="badge">LOCAL</span></header>
+<p class="intro">Understand the dialogue. Stay in the story.</p>
+<section class="card" aria-labelledby="source-title">
+  <h2 id="source-title">1 · Your subtitles</h2>
+  <p>Use subtitles you have permission to process. Nothing is uploaded.</p>
+  <div class="actions"><button id="demo">Try demo</button><label for="subtitle">Open SRT / VTT</label><input id="subtitle" type="file" accept=".srt,.vtt,text/plain,text/vtt"></div>
+  <details><summary>Paste subtitles instead</summary><label for="paste" class="sr">Subtitle content</label><textarea id="paste" rows="4" maxlength="2000000" placeholder="Paste SRT or WebVTT"></textarea><button id="loadPaste">Load subtitles</button></details>
+  <p id="source" role="status" class="status">No subtitles loaded.</p>
+</section>
+<section class="card" aria-labelledby="clock-title">
+  <h2 id="clock-title">2 · Viewing position</h2>
+  <div class="clock"><output id="position">00:00:00</output><span class="badge shield">Past cues only</span></div>
+  <p id="syncStatus" role="status">Manual position. Future dialogue stays hidden.</p>
+  <div id="extensionControls" hidden><button id="sync" class="secondary">Sync selected browser tab</button><p>Click the extension icon on the video tab first. If a player is unavailable, use manual time.</p></div>
+  <div class="actions"><label for="manual" class="sr">Viewing time (HH:MM:SS)</label><input id="manual" value="00:00:00" placeholder="HH:MM:SS" inputmode="numeric"><button id="setTime" class="secondary">Set time</button></div>
+  <details id="localPlayer"><summary>Play your own local video (optional)</summary><label for="videoFile">Choose an authorized local video</label><input type="file" id="videoFile" accept="video/*"><video id="video" controls playsinline preload="metadata" hidden></video></details>
+</section>
+<section class="card" aria-labelledby="question-title">
+  <h2 id="question-title">3 · Ask about the scene</h2>
+  <form id="questionForm"><label for="query" class="sr">Question or keyword</label><input id="query" maxlength="4000" placeholder="What does forged mean?"><button type="submit">Find dialogue</button></form>
+  <div id="demoAnswer" class="answer" hidden></div>
+  <p id="resultStatus" role="status">Load subtitles and choose a viewing position.</p>
+  <div id="results"></div>
+  <details id="aiSettings">
+    <summary>AI explanation / translation (optional)</summary>
+    <p>Only matching watched dialogue and your question are sent to the configured server. AI may speculate; local evidence is safer for avoiding spoilers.</p>
+    <label for="endpoint">VidSense server origin</label><input id="endpoint" type="url" placeholder="https://your-vidsense-server.example">
+    <label for="accessToken">Companion access token (not the Gemini API key)</label><input id="accessToken" type="password" autocomplete="off" maxlength="256">
+    <label for="language">Explanation language</label><select id="language"><option>Hinglish</option><option>Hindi</option><option>English</option><option>Tamil</option><option>Telugu</option><option>Bengali</option><option>Marathi</option></select>
+    <button id="explain" type="button">Explain watched dialogue with AI</button>
+    <p id="aiStatus" role="status"></p><div id="aiAnswer" class="answer" hidden></div>
+  </details>
+</section>
+<footer>Private by design · No account · No protected-stream capture.<br>Local keyword evidence; optional AI with a configured server. The original demo includes an authored Hinglish explanation. Native OTT apps are not synced.</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,26 +1,15 @@
-# Core pipeline
+# Python 3.10-3.12; install FFmpeg separately.
 yt-dlp
 openai-whisper
-ffmpeg-python
-
-# LangChain + vector store
 langchain
 langchain-community
-langchain-huggingface
 langchain-chroma
-langchain-openai
+langchain-text-splitters
+langchain-core
 sentence-transformers
 chromadb
-
-# Summarization
 transformers
 torch
-
-# LLM
-google-generativeai
-
-# Utilities
+google-genai
 python-dotenv
-
-# Web UI
 streamlit

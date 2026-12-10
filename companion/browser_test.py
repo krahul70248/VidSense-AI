@@ -156,7 +156,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
     script=(ROOT/"reader-core.js").read_text().split("export function visibleReading()",1)[1]
     extract="function visibleReading()"+script
     article=context.new_page()
-    article.route("http://localhost:8765/reading-fixture",lambda route:route.fulfill(status=200,content_type="text/html",body="""<!doctype html><html lang="hi"><title>Reading test</title><body><nav><p>Navigation not content</p></nav><main><h1>गणित की कहानी</h1><article><p>TCP delivers data reliably.</p><p hidden>Hidden secret</p><form><p>Private form</p><input value="secret password"></form><p>यह एक उदाहरण है। <span style="display:none">hidden inline</span></p></article></main></body></html>"""))
+    article.route("http://localhost:8765/reading-fixture",lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body="""<!doctype html><html lang="hi"><meta charset="utf-8"><title>Reading test</title><body><nav><p>Navigation not content</p></nav><main><h1>गणित की कहानी</h1><article><p>TCP delivers data reliably.</p><p hidden>Hidden secret</p><form><p>Private form</p><input value="secret password"></form><p>यह एक उदाहरण है। <span style="display:none">hidden inline</span></p></article></main></body></html>"""))
     article.goto("http://localhost:8765/reading-fixture")
     result=article.evaluate("("+extract+")()")
     assert "TCP delivers data reliably." in result["text"],result

@@ -306,3 +306,24 @@ The tests cover all seven learning-mode request paths, language selection,
 sample and pasted transcripts, evidence search, clear session, invalid URL,
 and provider failure. These tests do not verify live YouTube or Gemini output
 quality, semantic-model performance, or browser visual layout.
+
+
+## Watch Companion (authorized subtitles)
+
+Open **Watch Companion** from the Streamlit sidebar. Try the original fictional
+mystery demo at 45 seconds and search for "forged". Search "clock tower" to
+verify that future dialogue is excluded; change the viewing point to 140
+seconds to see the later cue. Rewind to 45 seconds to hide it again.
+
+For your own video, podcast or streaming title, supply an authorized UTF-8
+SRT or WebVTT subtitle file (up to 2 MB) or paste subtitle text. Keep playback
+open separately and enter the current viewing position in seconds. Local
+keyword search shows timestamped cues ending at or before that position.
+Optional Gemini explanations send selected cues and the question to Gemini;
+the model may still speculate, so use local mode for strict subtitle-only
+evidence. The sample Hinglish explanation is authored demo text.
+
+This is **not** a direct integration with Prime Video, MX Player, Netflix,
+or other protected streaming services. It does not download protected content,
+capture screens, sync playback, or extract subtitles from a streaming account.
+Availability of authorized subtitle files varies by title and service.

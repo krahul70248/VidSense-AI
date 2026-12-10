@@ -1,15 +1,15 @@
-import {READER_DEMO,sections,findSections,selectionText,endpointOrigin} from "./reader-core.js";
+import {READER_DEMO,sections,findSections,selectionText,visibleReading,endpointOrigin} from "./reader-core.js";
 const $=id=>document.getElementById(id);
 const extension=location.protocol==="chrome-extension:"&&!!globalThis.chrome?.scripting;
-let notes=new Map(), sourceName="",parts=[],index=0, generation=0, controller=null, sourceGeneration=0, voices=[];
+let notes=new Map(), sourceName="",parts=[],index=0, generation=0, controller=null, sourceGeneration=0, voices=[], sourceLanguage="", readingAll=false, speechEpoch=0;
 function invalidate(){generation++;controller?.abort();controller=null;$("readerAnswer").hidden=true;$("readerAnswer").textContent="";$("speakAnswer").hidden=true;$("readerAiStatus").textContent="";$("readerExplain").disabled=false;stopVoice();}
-function stopVoice(){if("speechSynthesis" in window)window.speechSynthesis.cancel();}
+function stopVoice(){readingAll=false;speechEpoch++;if("speechSynthesis" in window)window.speechSynthesis.cancel();}
 function display(){
   invalidate();$("readingCard").hidden=!parts.length;$("noteCard").hidden=!parts.length;if(!parts.length)return;
   $("passage").textContent=parts[index];$("readPosition").textContent=(index+1)+" / "+parts.length;
   $("prev").disabled=index===0;$("next").disabled=index===parts.length-1;$("note").value=notes.get(index)||"";$("noteStatus").textContent=notes.size+" saved passage note(s).";
 }
-function load(text,name){try{const next=sections(text);parts=next;index=0;notes=new Map();sourceName=name;$("readerStatus").textContent=name+" · "+parts.length+" passages";$("findStatus").textContent="";display();}catch(e){$("readerStatus").textContent=e.message+" Previous passage unchanged.";}}
+function load(text,name,language=""){try{const next=sections(text);parts=next;index=0;notes=new Map();sourceName=name;sourceLanguage=language;$("readerStatus").textContent=name+" · "+parts.length+" passages";$("findStatus").textContent="";display();}catch(e){$("readerStatus").textContent=e.message+" Previous passage unchanged.";}}
 $("readerDemo").onclick=()=>{sourceGeneration++;load(READER_DEMO,"Original networking lesson");};
 $("readerLoad").onclick=()=>{sourceGeneration++;load($("readerPaste").value,"Pasted reading");};
 $("textFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;const g=++sourceGeneration;try{if(file.size>2_000_000)throw Error("File must be under 2 MB.");const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());if(g===sourceGeneration)load(text,file.name);}catch(err){if(g===sourceGeneration)$("readerStatus").textContent=err.message;}finally{e.target.value="";}};
@@ -19,12 +19,33 @@ $("font").onchange=()=>{$("passage").style.fontSize=$("font").value+"px";};
 $("find").onclick=()=>{const matches=findSections(parts,$("findText").value);if(!matches.length){$("findStatus").textContent="No exact phrase found.";return;}index=matches.find(i=>i>index)??matches[0];display();$("findStatus").textContent=matches.length+" matching passage(s).";};
 if(extension){
   $("selectionControls").hidden=false;
-  $("captureSelection").onclick=async()=>{const g=++sourceGeneration;try{const win=await chrome.windows.getCurrent();const key="target:"+win.id;const target=(await chrome.storage.session.get(key))[key];const [active]=await chrome.tabs.query({active:true,windowId:win.id});if(target==null||active?.id!==target)throw Error("Open VidSense from the selected webpage again.");const r=await chrome.scripting.executeScript({target:{tabId:target},func:selectionText});if(g===sourceGeneration)load(r[0]?.result||"","Selected webpage text");}catch(e){if(g===sourceGeneration)$("readerStatus").textContent="Selection unavailable. Paste the authorized text instead."; }};
+  async function capture(kind){
+    const g=++sourceGeneration;const status=$("pageAccessStatus");
+    $("capturePage").disabled=true;$("captureSelection").disabled=true;status.textContent="Reading the authorized tab…";
+    try{
+      const win=await chrome.windows.getCurrent();const key="target:"+win.id;
+      const target=(await chrome.storage.session.get(key))[key];
+      const [active]=await chrome.tabs.query({active:true,windowId:win.id});
+      if(target==null||active?.id!==target)throw Error("Click the VidSense icon again on the page you want to read.");
+      const r=await chrome.scripting.executeScript({target:{tabId:target},func:kind==="page"?visibleReading:selectionText});
+      const [current]=await chrome.tabs.query({active:true,windowId:win.id});
+      if(current?.id!==target||current.url!==active.url)throw Error("The tab changed. Open VidSense on the new page again.");
+      if(g!==sourceGeneration)return;
+      const result=r[0]?.result;const text=kind==="page"?result?.text:result;
+      if(!text?.trim())throw Error(kind==="page"?"No accessible article text found. Select a passage or paste text instead.":"Highlight text on the webpage first, then retry.");
+      load(text,kind==="page"?result.title||"Visible webpage":"Highlighted webpage text",kind==="page"?result.language:"");
+      status.textContent=kind==="page"?(result.truncated?"First 20,000 characters imported.":"Visible article imported."):"Highlighted text imported.";
+      $("readingCard").scrollIntoView({block:"start",behavior:"instant"});
+    }catch(e){if(g===sourceGeneration)status.textContent=e.message?.includes("Cannot access")?"This page cannot be accessed by browser extensions. Try selecting and pasting text.":e.message||"Page unavailable.";}
+    finally{$("capturePage").disabled=false;$("captureSelection").disabled=false;}
+  }
+  $("capturePage").onclick=()=>capture("page");
+  $("captureSelection").onclick=()=>capture("selection");
 }else $("readerEndpoint").value=location.origin;
 function refreshVoices(){if(!("speechSynthesis" in window))return;voices=speechSynthesis.getVoices();const chosen=$("voice").value;$("voice").replaceChildren(new Option("System default",""));voices.forEach((v,i)=>$("voice").append(new Option(v.name+" ("+v.lang+")"+(v.localService?" · local":""),String(i))));if([...$("voice").options].some(o=>o.value===chosen))$("voice").value=chosen;}
 if("speechSynthesis" in window){refreshVoices();speechSynthesis.addEventListener("voiceschanged",refreshVoices);}
-function speak(text){if(!text)return;if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){$("speechStatus").textContent="Read aloud is unavailable on this device.";return;}stopVoice();const voice=$("voice").value;const utterance=new SpeechSynthesisUtterance(text);if(voice!==""&&voices[+voice]){utterance.voice=voices[+voice];utterance.lang=utterance.voice.lang;}utterance.rate=+$("speed").value;utterance.onstart=()=>{$("speechStatus").textContent="Reading aloud…";};utterance.onend=()=>{$("speechStatus").textContent="Finished reading.";};utterance.onerror=()=>{$("speechStatus").textContent="Voice unavailable or stopped. Try another device voice.";};try{speechSynthesis.speak(utterance);}catch(e){$("speechStatus").textContent="Read aloud unavailable.";}}
-$("speakPassage").onclick=()=>speak(parts[index]);$("speakAnswer").onclick=()=>speak($("readerAnswer").textContent);$("stopSpeech").onclick=()=>{stopVoice();$("speechStatus").textContent="Voice stopped.";};
+function speak(text,continuous=false){if(!text)return;if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){$("speechStatus").textContent="Read aloud is unavailable on this device.";return;}stopVoice();readingAll=continuous;const epoch=speechEpoch;const voice=$("voice").value;const utterance=new SpeechSynthesisUtterance(text);if(voice!==""&&voices[+voice]){utterance.voice=voices[+voice];utterance.lang=utterance.voice.lang;}if(voice===""&&sourceLanguage)utterance.lang=sourceLanguage;utterance.rate=+$("speed").value;utterance.onstart=()=>{$("speechStatus").textContent="Reading aloud…";};utterance.onend=()=>{if(epoch!==speechEpoch)return;if(readingAll&&index<parts.length-1){index++;display();speak(parts[index],true);}else{readingAll=false;$("speechStatus").textContent="Finished reading.";}};utterance.onerror=()=>{if(epoch!==speechEpoch)return;readingAll=false;$("speechStatus").textContent="Voice unavailable or stopped. Try another device voice.";};try{speechSynthesis.speak(utterance);}catch(e){$("speechStatus").textContent="Read aloud unavailable.";}}
+$("speakPassage").onclick=()=>speak(parts[index]);$("speakAll").onclick=()=>speak(parts[index],true);$("speakAnswer").onclick=()=>speak($("readerAnswer").textContent);$("stopSpeech").onclick=()=>{stopVoice();$("speechStatus").textContent="Voice stopped.";};
 async function prepareServer(){const url=endpointOrigin($("readerEndpoint").value,extension,location.origin);const token=$("readerToken").value.trim();if(token.length<24)throw Error("Enter your private server access token.");if(extension&&!await chrome.permissions.request({origins:[url.protocol+"//"+url.hostname+"/*"]}))throw Error("Server permission declined.");return {origin:url.origin,token};}
 $("readerExplain").onclick=async()=>{
   if(!parts.length){$("readerAiStatus").textContent="Load a reading first.";return;}
@@ -40,3 +61,6 @@ $("exportNotes").onclick=()=>{const text="VidSense study notes\nSource: "+source
 for(const id of ["readerLanguage","readerLevel","readerMode","readerQuestion"])$(id).addEventListener("change",invalidate);
 window.addEventListener("pagehide",()=>{stopVoice();controller?.abort();});
 if(!extension&&"serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("./offline.js").catch(()=>{});
+
+$("quickTranslate").onclick=()=>{const root=$("inlineTranslator");root.closest("details").open=true;const input=root.querySelector('[data-role="source"]');if(sourceLanguage&&input){input.value=sourceLanguage;input.dispatchEvent(new Event("input"));}root.querySelector('[data-role="use"]')?.click();root.scrollIntoView({block:"start"});};
+$("quickTutor").onclick=()=>{$("deviceTutor").scrollIntoView({block:"start"});$("deviceTutor").querySelector('[data-t="run"]')?.focus();};

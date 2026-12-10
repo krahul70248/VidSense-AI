@@ -9,3 +9,5 @@ main>a.button{display:inline-block;text-decoration:none;margin:0 0 12px}.card>la
 #add{display:block}#add label{display:block;margin-top:12px}main>nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}main>nav a{text-decoration:none;display:inline-flex;align-items:center}.card a{color:var(--accent)}.card a.button{color:var(--text)}#question,#answer,#source{unicode-bidi:plaintext;overflow-wrap:anywhere;white-space:pre-wrap}
 
 #deviceTutor label{display:block;margin-top:10px}#deviceTutor select{display:block;width:100%;margin-bottom:10px}#deviceTutor .answer{white-space:pre-wrap;unicode-bidi:plaintext}
+
+.page-assist{background:#173b35;border:1px solid #4b8576;border-radius:14px;padding:16px;margin:12px 0}.page-assist h3{margin:0;color:#e1fff4;font-size:1.14rem}.page-assist .actions{display:grid;grid-template-columns:1fr}.page-assist button{min-height:48px}.reader-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.reader-nav .button{flex:1;min-width:80px}.card{overflow-wrap:anywhere}#passage{border-left:3px solid var(--accent)}@media(max-width:420px){.reader-nav .button{padding:10px;font-size:14px}}

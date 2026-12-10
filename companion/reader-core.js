@@ -23,3 +23,38 @@ export function endpointOrigin(value,extension,current){
   if(!extension && url.origin!==current)throw Error("Mobile web app requires the same server origin.");
   return url;
 }
+
+
+// Runs only in the authorized active tab when the user presses Read this page.
+// It deliberately reads visible article text, not fields, cookies, hidden content or frames.
+export function visibleReading(){
+  if(!/^https?:$/.test(location.protocol))throw Error("This browser page cannot be read.");
+  const blocked="nav,footer,aside,form,input,textarea,select,button,script,style,noscript,[hidden],[aria-hidden=true],[contenteditable],dialog,[role=dialog],[role=navigation],[role=menu]";
+  const visibility=el=>{
+    for(let node=el;node&&node!==document.documentElement;node=node.parentElement){
+      if(node.matches(blocked))return false;
+      const style=getComputedStyle(node);
+      if(style.display==="none"||style.visibility==="hidden"||style.visibility==="collapse"||style.opacity==="0")return false;
+    }
+    return !!el.getClientRects().length;
+  };
+  const roots=[...document.querySelectorAll("article,main,[role=main]")].filter(visibility);
+  const root=roots.sort((a,b)=>b.innerText.length-a.innerText.length)[0]||document.body;
+  if(!root)return {title:"",language:"",text:"",truncated:false};
+  const pieces=[];let size=0,truncated=false;
+  const elements=root.querySelectorAll("h1,h2,h3,h4,p,li,pre,blockquote,td,th");
+  for(const el of elements){
+    if(!visibility(el)||el.querySelector("h1,h2,h3,h4,p,li,pre,blockquote,td,th"))continue;
+    // Read text nodes only after checking descendant visibility; no hidden labels.
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+    let node,parts=[];
+    while((node=walker.nextNode()))if(node.parentElement&&visibility(node.parentElement))parts.push(node.nodeValue);
+    const text=parts.join(" ").replace(/\s+/g," ").trim();
+    if(!text)continue;
+    const remaining=20000-size;
+    if(text.length>remaining){if(remaining>0)pieces.push(text.slice(0,remaining));truncated=true;break;}
+    pieces.push(text);size+=text.length+2;
+    if(size>=20000){truncated=true;break;}
+  }
+  return {title:String(document.title||"Web reading").slice(0,200),language:String(document.documentElement.lang||"").slice(0,35),text:pieces.join("\n\n"),truncated};
+}

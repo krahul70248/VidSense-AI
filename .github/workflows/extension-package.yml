@@ -1,0 +1,27 @@
+name: Package VidSense Chrome extension
+on:
+  push:
+    paths: ['companion/**', '.github/workflows/extension-package.yml']
+  pull_request:
+    paths: ['companion/**', '.github/workflows/extension-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test companion/*.test.mjs
+      - run: |
+          mkdir -p dist
+          zip -q -r dist/VidSense-AI-Chrome-1.1.0.zip companion -x 'companion/*.test.mjs' 'companion/browser_test.py' 'companion/README.md'
+          unzip -t dist/VidSense-AI-Chrome-1.1.0.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VidSense-AI-Chrome-1.1.0
+          path: dist/VidSense-AI-Chrome-1.1.0.zip
+          retention-days: 30

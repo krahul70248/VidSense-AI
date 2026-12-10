@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {PATHS,getPath,completedIds,readProgress} from "./path-core.js";
+test("each path has four bilingual tasks and original resource URLs",()=>{assert.equal(PATHS.length,7);for(const p of PATHS){assert.equal(p.steps.length,4);for(const s of p.steps)assert.ok(s.task.en&&s.task.hi&&s.output.en&&s.output.hi);assert.ok(p.resources.every(r=>new URL(r[2]).protocol==="https:"));}assert.equal(getPath("missing"),null)});
+test("completion belongs to a specific path and corrupt inputs are rejected",()=>{assert.deepEqual(completedIds([0,0,2,4,-1,"1"],"management"),[0,2]);assert.deepEqual(completedIds([0],"fake"),[]);assert.deepEqual(readProgress("bad"),{});assert.deepEqual(readProgress(JSON.stringify({management:[0,3],technology:[1],fake:[0]})).management,[0,3]);assert.deepEqual(readProgress(JSON.stringify({management:[0,3],technology:[1]})).technology,[1])});

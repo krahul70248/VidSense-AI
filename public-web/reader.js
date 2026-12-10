@@ -40,3 +40,5 @@ $("exportNotes").onclick=()=>{const text="VidSense study notes\nSource: "+source
 for(const id of ["readerLanguage","readerLevel","readerMode","readerQuestion"])$(id).addEventListener("change",invalidate);
 window.addEventListener("pagehide",()=>{stopVoice();controller?.abort();});
 if(!extension&&"serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("./offline.js").catch(()=>{});
+
+if(location.hash==="#demo")$("readerDemo").click();

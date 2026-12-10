@@ -1,6 +1,15 @@
 export const INDIA=[["as","অসমীয়া","Assamese"],["bn","বাংলা","Bengali"],["brx","बड़ो","Bodo"],["doi","डोगरी","Dogri"],["gu","ગુજરાતી","Gujarati"],["hi","हिन्दी","Hindi"],["kn","ಕನ್ನಡ","Kannada"],["ks","کٲشُر","Kashmiri"],["kok","कोंकणी","Konkani"],["mai","मैथिली","Maithili"],["ml","മലയാളം","Malayalam"],["mni","মৈতৈলোন্","Manipuri (Meitei)"],["mr","मराठी","Marathi"],["ne","नेपाली","Nepali"],["or","ଓଡ଼ିଆ","Odia"],["pa","ਪੰਜਾਬੀ","Punjabi"],["sa","संस्कृतम्","Sanskrit"],["sat","ᱥᱟᱱᱛᱟᱲᱤ","Santali"],["sd","سنڌي","Sindhi"],["ta","தமிழ்","Tamil"],["te","తెలుగు","Telugu"],["ur","اردو","Urdu"]];
 export function validCode(value){const text=value.trim();try{return Intl.getCanonicalLocales(text)[0]||""}catch{return ""}}
-export function findLanguages(rows,query,type=""){let q=query.trim().toLocaleLowerCase();return rows.filter(r=>(!type||r[3]===type)&&(!q||r[0].toLowerCase()===q||r[2].toLowerCase()===q||r[1].toLocaleLowerCase().includes(q)))}
+const nativeAliases=[...INDIA.map(([code,native])=>[code,native]),["hi","हिंदी"],["bho","भोजपुरी"],["en","English"],["ar","العربية"],["zh","中文"],["ja","日本語"],["ko","한국어"],["ru","Русский"],["es","Español"],["fr","Français"],["de","Deutsch"],["pt","Português"],["sw","Kiswahili"]];
+const normalized=value=>String(value??"").normalize("NFC").trim().toLocaleLowerCase();
+export function findLanguages(rows,query,type=""){const q=normalized(query),filtered=rows.filter(r=>!type||r[3]===type);if(!q)return filtered;const alias=nativeAliases.find(([,native])=>normalized(native)===q)?.[0];const code=alias||q;const exact=filtered.filter(r=>normalized(r[0])===code||normalized(r[2])===code);if(exact.length)return exact;return filtered.filter(r=>normalized(r[1]).includes(q));}
+export async function pairAvailability(api,source,target,timeoutMs=2000){
+ source=validCode(source);target=validCode(target);
+ if(!source||!target)return "invalid";
+ if(source===target)return "same";
+ if(!api||typeof api.availability!=="function"||typeof api.create!=="function")return "no-api";
+ let timer;try{const state=await Promise.race([Promise.resolve().then(()=>api.availability({sourceLanguage:source,targetLanguage:target})),new Promise(resolve=>{timer=setTimeout(()=>resolve("unknown"),timeoutMs)})]);return ["available","downloadable","downloading","unavailable"].includes(state)?state:"unknown";}catch{return "unknown";}finally{clearTimeout(timer);}
+}
 export function codeLabel(rows,code){const lower=code.toLowerCase();return rows.find(r=>r[0].toLowerCase()===lower||r[2].toLowerCase()===lower)?.[1]||code}
 export async function deviceTranslate({api,text,source,target,onProgress=()=>{},signal}){
   if(!text.trim())throw Error("Enter text to translate.");

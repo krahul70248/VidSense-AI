@@ -18,10 +18,10 @@ jobs:
       - run: node --test companion/*.test.mjs
       - run: |
           mkdir -p dist
-          zip -q -r dist/VidSense-AI-Chrome-1.8.0.zip companion -x 'companion/*.test.mjs' 'companion/browser_test.py' 'companion/README.md'
-          unzip -t dist/VidSense-AI-Chrome-1.8.0.zip
+          zip -q -r dist/VidSense-AI-Chrome-1.9.1.zip companion -x 'companion/*.test.mjs' 'companion/browser_test.py' 'companion/README.md'
+          unzip -t dist/VidSense-AI-Chrome-1.9.1.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: VidSense-AI-Chrome-1.8.0
-          path: dist/VidSense-AI-Chrome-1.8.0.zip
+          name: VidSense-AI-Chrome-1.9.1
+          path: dist/VidSense-AI-Chrome-1.9.1.zip
           retention-days: 30

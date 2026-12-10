@@ -1,5 +1,6 @@
 """Real browser tests of mobile PWA and unpacked Chromium extension."""
 import os, subprocess, tempfile
+import imageio_ffmpeg
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -33,8 +34,8 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
         exercise(page)
         if width==390:
             # A real, generated local video and actual browser media clock.
-            path=Path(tmp)/"sample.mp4"
-            subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","color=c=blue:s=160x90:r=10","-t","4","-c:v","libx264","-pix_fmt","yuv420p",str(path)],check=True)
+            path=Path(tmp)/"sample.webm"
+            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-v","error","-f","lavfi","-i","color=c=blue:s=160x90:r=10","-t","4","-c:v","libvpx","-pix_fmt","yuv420p",str(path)],check=True)
             page.locator("#subtitle").set_input_files({"name":"test.srt","mimeType":"text/plain","buffer":b"1\n00:00:01,000 --> 00:00:02,000\nFirst cue\n\n2\n00:00:03,000 --> 00:00:04,000\nFuture cue"})
             expect(page.locator("#source")).to_contain_text("test.srt")
             page.get_by_text("Play your own local video (optional)").click()

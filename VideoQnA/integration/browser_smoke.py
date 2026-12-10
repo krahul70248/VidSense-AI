@@ -14,7 +14,7 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Find evidence / ask tutor").click()
         page.get_by_text("Evidence search only (AI tutor not configured).", exact=False).wait_for()
         page.get_by_text("Transcript evidence", exact=True).click()
-        page.get_by_text("chain rule", exact=False).first.wait_for()
+        page.get_by_text("chain rule", exact=False).filter(visible=True).first.wait_for()
         assert not errors, errors
         assert not page.evaluate("document.documentElement.scrollWidth > innerWidth"), "Horizontal page overflow"
         print(f"PASS: {width}x{height} sample lesson, search and evidence")

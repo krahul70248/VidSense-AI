@@ -11,7 +11,6 @@ from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain.prompts import ChatPromptTemplate
 
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-CHROMA_DIR = "./chroma_db"
 
 RAG_PROMPT_TEMPLATE = """Answer the following question based only on the context below.
 
@@ -26,9 +25,11 @@ Question: {que}
 
 def generate_embeddings(text: str) -> Chroma:
     """
-    Chunk the transcript, embed it with HuggingFace, and persist to ChromaDB.
+    Chunk the transcript and embed it in an isolated, in-memory Chroma collection.
     Returns the Chroma vector store instance.
     """
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Cannot build a vector store from an empty transcript.")
     doc = Document(page_content=text, metadata={"source": "youtube"})
 
     splitter = RecursiveCharacterTextSplitter(
@@ -38,7 +39,9 @@ def generate_embeddings(text: str) -> Chroma:
     chunks = splitter.split_documents([doc])
 
     embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
-    db = Chroma.from_documents(chunks, embeddings, persist_directory=CHROMA_DIR)
+    # A new collection for each transcript prevents retrieval from earlier videos.
+    from uuid import uuid4
+    db = Chroma.from_documents(chunks, embeddings, collection_name="video_" + uuid4().hex)
     return db
 
 

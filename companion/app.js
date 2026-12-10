@@ -2,7 +2,13 @@ import {DEMO,MAX_BYTES,parse,search,clock,parseClock,readClock} from "./core.js"
 const $=id=>document.getElementById(id);
 const extension=location.protocol==="chrome-extension:" && !!globalThis.chrome?.scripting;
 let cues=[],seconds=0,query="",demo=false,mode="manual",objectURL=null,busy=false,epoch=0,sourceGeneration=0;
+let aiController=null, aiCutoff=null, aiGeneration=0;
+function clearAI(message=""){
+  aiGeneration++;aiController?.abort();aiController=null;aiCutoff=null;
+  $("aiAnswer").hidden=true;$("aiAnswer").textContent="";$("aiStatus").textContent=message;$("explain").disabled=false;
+}
 function render(){
+  if(aiCutoff!==null && (!Number.isFinite(seconds)||seconds*1000<aiCutoff))clearAI("Viewing point changed; request a new explanation.");
   $("position").textContent=clock(seconds);
   const matches=search(cues,seconds,query);
   $("results").replaceChildren();
@@ -20,7 +26,7 @@ function render(){
     $("demoAnswer").hidden=false;
   }
 }
-function resetPosition(value=0){epoch++;mode="manual";seconds=value;$("manual").value=clock(value);$("syncStatus").textContent="Manual position. Future dialogue stays hidden.";render();}
+function resetPosition(value=0){clearAI();epoch++;mode="manual";seconds=value;$("manual").value=clock(value);$("syncStatus").textContent="Manual position. Future dialogue stays hidden.";render();}
 function load(raw,name,isDemo=false){
   try{
     const next=parse(raw);
@@ -40,11 +46,55 @@ $("subtitle").onchange=async e=>{
   finally{e.target.value="";}
 };
 $("setTime").onclick=()=>{try{resetPosition(parseClock($("manual").value));}catch(e){$("syncStatus").textContent=e.message;}};
-$("questionForm").onsubmit=e=>{e.preventDefault();query=$("query").value;render();};
+$("questionForm").onsubmit=e=>{e.preventDefault();clearAI();query=$("query").value;render();};
 const video=$("video");
+if(!extension) $("endpoint").value=location.origin;
+$("explain").onclick=async()=>{
+  const q=$("query").value.trim()||"Briefly recap the recent dialogue.";
+  clearAI();query=$("query").value;render();
+  const matches=search(cues,seconds,query);
+  if(!matches.length){$("aiStatus").textContent="No watched dialogue matches your question.";return;}
+  let endpoint;
+  try{
+    endpoint=new URL($("endpoint").value);
+    if(endpoint.username||endpoint.password||endpoint.search||endpoint.hash||endpoint.pathname!=="/"||
+      !(endpoint.protocol==="https:"||(endpoint.protocol==="http:"&&["localhost","127.0.0.1"].includes(endpoint.hostname))))throw Error();
+    if(!extension && endpoint.origin!==location.origin)throw Error();
+  }catch(e){$("aiStatus").textContent="Use a secure server origin; web app AI requires the same origin.";return;}
+  const token=$("accessToken").value.trim();
+  if(token.length<24){$("aiStatus").textContent="Enter your server access token (at least 24 characters).";return;}
+  const generation=++aiGeneration;
+  aiCutoff=Math.floor(seconds*1000);
+  const cutoff=aiCutoff;
+  $("explain").disabled=true;$("aiStatus").textContent="Requesting explanation…";
+  try{
+    if(extension){
+      const origin=endpoint.protocol+"//"+endpoint.hostname+"/*";
+      const granted=await chrome.permissions.request({origins:[origin]});
+      if(!granted)throw Error("Server permission declined.");
+    }
+    if(generation!==aiGeneration)return;
+    aiController=new AbortController();
+    const controller=aiController;const timer=setTimeout(()=>controller.abort(),30000);
+    try{
+      const response=await fetch(endpoint.origin+"/api/explain",{
+        method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        signal:aiController.signal,redirect:"error",cache:"no-store",
+        body:JSON.stringify({question:q,language:$("language").value,cutoff,cues:matches.map(c=>({start:c.start,end:c.end,text:c.text.slice(0,1500)}))})
+      });
+      const data=await response.json();
+      if(!response.ok)throw Error(typeof data.detail==="string"?data.detail:"AI request failed.");
+      if(generation!==aiGeneration)return;
+      $("aiAnswer").textContent=String(data.answer||"No answer received.");$("aiAnswer").hidden=false;
+      $("aiStatus").textContent="AI explanation from selected dialogue; verify against evidence.";
+    }finally{clearTimeout(timer);}
+  }catch(e){if(generation===aiGeneration)$("aiStatus").textContent=e.name==="AbortError"?"AI request timed out. Local evidence remains available.":e.message;}
+  finally{if(generation===aiGeneration){$("explain").disabled=false;aiController=null;}}
+};
+
 $("videoFile").onchange=e=>{
   const file=e.target.files[0];if(!file)return;
-  epoch++;mode="local";seconds=NaN;video.pause();
+  clearAI();epoch++;mode="local";seconds=NaN;video.pause();
   if(objectURL)URL.revokeObjectURL(objectURL);
   objectURL=URL.createObjectURL(file);video.src=objectURL;video.hidden=false;
   $("syncStatus").textContent="Local video selected. Position follows playback.";render();
@@ -55,6 +105,7 @@ for(const event of ["timeupdate","seeked","loadedmetadata"])video.addEventListen
 video.addEventListener("seeking",()=>{if(mode==="local"){seconds=NaN;render();}});
 video.addEventListener("error",()=>{if(mode==="local"){seconds=NaN;$("syncStatus").textContent="This video format could not play. Choose another or set manual time.";render();}});
 window.addEventListener("pagehide",()=>{if(objectURL)URL.revokeObjectURL(objectURL);});
+let boundTarget=null;
 async function syncTab(){
   if(mode!=="tab"||busy)return;busy=true;const request=epoch;
   try {
@@ -64,6 +115,7 @@ async function syncTab(){
     const target=data[key];
     const [active]=await chrome.tabs.query({active:true,windowId:win.id});
     if(target==null || active?.id!==target)throw Error("Open VidSense from the intended video tab again.");
+    boundTarget=target;
     const result=await chrome.scripting.executeScript({target:{tabId:target},func:readClock});
     if(request!==epoch)return;
     const value=result[0]?.result?.seconds;
@@ -77,7 +129,7 @@ if(extension){
   $("extensionControls").hidden=false;
   $("sync").onclick=()=>{epoch++;mode="tab";seconds=NaN;render();syncTab();};
   chrome.tabs.onActivated.addListener(()=>{if(mode==="tab"){epoch++;mode="manual";seconds=NaN;$("syncStatus").textContent="Tab changed; reconnect or set time.";render();}});
-  chrome.tabs.onUpdated.addListener((id,info)=>{if(mode==="tab"&&(info.status==="loading"||info.url)){epoch++;mode="manual";seconds=NaN;$("syncStatus").textContent="Page changed; reconnect or set time.";render();}});
+  chrome.tabs.onUpdated.addListener((id,info)=>{if(mode==="tab"&&id===boundTarget&&(info.status==="loading"||info.url)){epoch++;mode="manual";seconds=NaN;$("syncStatus").textContent="Page changed; reconnect or set time.";render();}});
   setInterval(syncTab,500);
 }else if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   navigator.serviceWorker.register("./offline.js").catch(()=>{});

@@ -1,9 +1,9 @@
 name: Watch Companion extension and mobile
 on:
   push:
-    paths: ['companion/**', '.github/workflows/companion.yml']
+    paths: ['companion/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
   pull_request:
-    paths: ['companion/**', '.github/workflows/companion.yml']
+    paths: ['companion/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install playwright imageio-ffmpeg
+      - run: python -m pip install playwright imageio-ffmpeg fastapi httpx
+      - run: python -m unittest companion_api_test -v
       - run: python -m playwright install --with-deps chromium
       - name: Test mobile, offline, local video and unpacked extension
         run: |

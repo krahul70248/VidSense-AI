@@ -1,5 +1,5 @@
 """Real browser tests of mobile PWA and unpacked Chromium extension."""
-import os, subprocess, tempfile
+import os, subprocess, tempfile, json
 import imageio_ffmpeg
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -33,6 +33,23 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
         page.goto(URL)
         exercise(page)
         if width==390:
+            # Optional AI browser flow using a clearly mocked provider response.
+            page.get_by_placeholder("What does forged mean?").fill("forged")
+            page.get_by_role("button",name="Find dialogue").click()
+            page.get_by_text("AI explanation / translation (optional)").click()
+            page.locator("#accessToken").fill("test-token-12345678901234567890")
+            payloads=[]
+            def mocked_api(route):
+                payloads.append(route.request.post_data_json)
+                route.fulfill(status=200,content_type="application/json",body=json.dumps({"answer":"Mock AI: nakli receipt"}))
+            page.route("**/api/explain", mocked_api)
+            page.get_by_role("button",name="Explain watched dialogue with AI").click()
+            expect(page.locator("#aiAnswer")).to_have_text("Mock AI: nakli receipt")
+            assert payloads and all(c["end"]<=45000 for c in payloads[0]["cues"])
+            page.locator("#manual").fill("00:00:10")
+            page.get_by_role("button",name="Set time").click()
+            expect(page.locator("#aiAnswer")).to_be_hidden()
+            page.unroute("**/api/explain")
             # A real, generated local video and actual browser media clock.
             path=Path(tmp)/"sample.webm"
             subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-v","error","-f","lavfi","-i","color=c=blue:s=160x90:r=10","-t","4","-c:v","libvpx","-pix_fmt","yuv420p",str(path)],check=True)

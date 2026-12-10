@@ -337,3 +337,8 @@ sync the explicitly selected browser tab's accessible video clock or enter
 the playback time manually. Mobile users can also play an authorized local video
 inside the web app and sync its clock. See [installation and limitations](companion/README.md).
 This is not a protected-stream or native OTT app integration.
+
+The companion now also includes an optional token-protected AI bridge and
+container deployment file (`Dockerfile.companion`). The same server hosts the
+mobile PWA and uses the original Gemini tutor. See
+[setup and privacy details](companion/README.md#optional-ai-for-extension-and-mobile).

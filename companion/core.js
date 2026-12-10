@@ -57,7 +57,7 @@ export function clock(seconds) {
 }
 // Executed only in the explicitly authorized tab; no stream, audio, subtitle or page text access.
 export function readClock() {
-  const videos=[...document.querySelectorAll("video")].filter(v=>v.readyState>0 && Number.isFinite(v.currentTime) && v.getBoundingClientRect().width>0 && v.getBoundingClientRect().height>0);
+  const videos=[...document.querySelectorAll("video")].filter(v=>v.readyState>0 && !v.seeking && Number.isFinite(v.currentTime) && v.getBoundingClientRect().width>0 && v.getBoundingClientRect().height>0);
   if (videos.length!==1) return null;
   return {seconds:videos[0].currentTime};
 }

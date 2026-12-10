@@ -1,0 +1,23 @@
+import {SAMPLE,makeCard,dueCards,grade,validCards} from "./study-core.js";
+const $=id=>document.getElementById(id),key="vidsense.study.v1";
+let cards=[],current=null,revealed=false,storage=true;
+try{cards=validCards(JSON.parse(localStorage.getItem(key)||"[]"));}catch{storage=false;$("storageStatus").textContent="Browser storage is unavailable. Export your cards to keep them.";}
+function persist(){try{localStorage.setItem(key,JSON.stringify(cards));}catch{storage=false;}if(!storage)$("storageStatus").textContent="Cards are only in this session. Export before leaving.";}
+function render(){
+ const due=dueCards(cards);$("metrics").textContent=cards.length+" cards · "+due.length+" due now · "+cards.reduce((n,c)=>n+c.reviews,0)+" completed reviews";
+ current=due[0]||null;revealed=false;$("review").hidden=!current;$("empty").hidden=!!current;$("revealed").hidden=true;$("reveal").hidden=false;$("attempt").value="";
+ if(current){$("question").textContent=current.question;$("answer").textContent=current.answer;$("source").textContent=current.source?"Reference: "+current.source:"";}
+ else $("emptyText").textContent=cards.length?"You're caught up. Next review: "+new Date(Math.min(...cards.map(c=>c.due))).toLocaleString()+".":"Try the sample or create a card below.";
+ $("export").disabled=!cards.length;
+}
+$("sample").onclick=()=>{const remaining=SAMPLE.filter(s=>!cards.some(c=>c.question===s.question&&c.source===s.source));if(cards.length+remaining.length>500){$("storageStatus").textContent="Card limit reached (500).";return;}for(const s of remaining)cards.push(makeCard(s.question,s.answer,s.source));persist();render();$("storageStatus").textContent=remaining.length?"Sample cards added.":"Sample cards already in your deck.";};
+$("add").onsubmit=e=>{e.preventDefault();try{if(cards.length>=500)throw Error("Card limit reached (500).");cards.push(makeCard($("q").value,$("a").value,$("ref").value));persist();e.target.reset();$("addStatus").textContent="Card added to review queue.";render();}catch(err){$("addStatus").textContent=err.message;}};
+$("reveal").onclick=()=>{if(!current)return;revealed=true;$("revealed").hidden=false;$("reveal").hidden=true;$("again").focus();};
+function rate(remembered){if(!current||!revealed)return;cards=cards.map(c=>c.id===current.id?grade(c,remembered):c);persist();render();}
+$("again").onclick=()=>rate(false);$("remembered").onclick=()=>rate(true);
+$("export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(cards,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="vidsense-study-cards.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+try{const draft=sessionStorage.getItem("vidsense.study.draft");if(draft){$("ref").value=draft.slice(0,8000);sessionStorage.removeItem("vidsense.study.draft");$("addStatus").textContent="Source imported. Write your question and answer, then add the card.";}}catch{}
+render();
+
+$("import").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>10_000_000)throw Error("Backup is too large.");const raw=JSON.parse(await f.text()),incoming=validCards(raw);if(!Array.isArray(raw)||!incoming.length||incoming.length!==raw.length)throw Error("Invalid or empty VidSense backup.");const seen=new Set(cards.map(c=>c.id));const added=incoming.filter(c=>{if(seen.has(c.id))return false;seen.add(c.id);return true;});if(cards.length+added.length>500)throw Error("Card limit exceeded (500).");cards.push(...added);persist();render();$("storageStatus").textContent=added.length+" cards imported; existing cards were preserved.";}catch(err){$("storageStatus").textContent=err.message;}finally{e.target.value="";}};
+setInterval(()=>{if(!current&&dueCards(cards).length)render();},30000);

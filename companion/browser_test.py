@@ -1,6 +1,13 @@
 """Real browser tests of mobile PWA and unpacked Chromium extension."""
 import os, subprocess, tempfile, json
-import imageio_ffmpeg
+import shutil
+try:
+    import imageio_ffmpeg
+except ImportError:
+    imageio_ffmpeg = None
+FFMPEG = imageio_ffmpeg.get_ffmpeg_exe() if imageio_ffmpeg else shutil.which("ffmpeg")
+CHROMIUM = os.environ.get("VIDSENSE_CHROMIUM")
+LAUNCH = {"executable_path": CHROMIUM} if CHROMIUM else {}
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -24,7 +31,7 @@ def exercise(page):
     assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
 
 with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
-    browser = p.chromium.launch()
+    browser = p.chromium.launch(**LAUNCH)
     for width,height in [(390,844),(320,640),(1440,900)]:
         context=browser.new_context(viewport={"width":width,"height":height})
         page=context.new_page()
@@ -52,7 +59,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
             page.unroute("**/api/explain")
             # A real, generated local video and actual browser media clock.
             path=Path(tmp)/"sample.webm"
-            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-v","error","-f","lavfi","-i","color=c=blue:s=160x90:r=10","-t","4","-c:v","libvpx","-pix_fmt","yuv420p",str(path)],check=True)
+            subprocess.run([FFMPEG,"-v","error","-f","lavfi","-i","color=c=blue:s=160x90:r=10","-t","4","-c:v","libvpx","-pix_fmt","yuv420p",str(path)],check=True)
             page.locator("#subtitle").set_input_files({"name":"test.srt","mimeType":"text/plain","buffer":b"1\n00:00:01,000 --> 00:00:02,000\nFirst cue\n\n2\n00:00:03,000 --> 00:00:04,000\nFuture cue"})
             expect(page.locator("#source")).to_contain_text("test.srt")
             page.get_by_text("Play your own local video (optional)").click()
@@ -106,12 +113,34 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
             expect(page.locator("#readerAnswer")).to_contain_text("Mock Japanese")
             page.get_by_role("button",name="Next",exact=True).click()
             expect(page.locator("#readerAnswer")).to_be_hidden()
+        # Real local deck export/restore, review and Unicode source bridge.
+        page.get_by_role("button", name="Make a study card").click()
+        expect(page.locator("#ref")).not_to_have_value("")
+        page.locator("#q").fill("TCP क्या करता है?")
+        page.locator("#a").fill("खोया हुआ डेटा फिर भेजता है।")
+        page.get_by_role("button",name="Add to review queue").click()
+        expect(page.locator("#metrics")).to_contain_text("1 cards")
+        page.get_by_role("button",name="Reveal reference answer").click()
+        page.get_by_role("button",name="Got it · review later").click()
+        expect(page.locator("#metrics")).to_contain_text("0 due now")
+        with page.expect_download() as dl:
+            page.get_by_role("button",name="Export my cards").click()
+        backup=dl.value.path().read_bytes()
+        with browser.new_context(viewport={"width":width,"height":height}) as fresh:
+            restored=fresh.new_page()
+            restored.goto("http://localhost:8765/study.html")
+            restored.locator("#import").set_input_files({"name":"backup.json","mimeType":"application/json","buffer":backup})
+            expect(restored.locator("#metrics")).to_contain_text("1 cards · 0 due now")
+            restored.locator("#import").set_input_files({"name":"backup.json","mimeType":"application/json","buffer":backup})
+            expect(restored.locator("#storageStatus")).to_contain_text("0 cards imported")
+        page.reload()
+        expect(page.locator("#metrics")).to_contain_text("1 cards · 0 due now")
         assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
         assert not errors, errors
         print(f"PASS web {width}x{height}")
         context.close()
     browser.close()
-    context=p.chromium.launch_persistent_context(str(Path(tmp)/"profile"),channel="chromium",headless=True,args=[f"--disable-extensions-except={ROOT}",f"--load-extension={ROOT}"])
+    context=p.chromium.launch_persistent_context(str(Path(tmp)/"profile"),headless=True,**(LAUNCH or {"channel":"chromium"}),args=[f"--disable-extensions-except={ROOT}",f"--load-extension={ROOT}"])
     workers=context.service_workers
     worker=workers[0] if workers else context.wait_for_event("serviceworker",timeout=30000)
     extension_id=worker.url.split("/")[2]

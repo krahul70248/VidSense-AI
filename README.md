@@ -353,3 +353,24 @@ in a requested language. See [Read & Learn instructions](companion/README.md#uni
 
 Optional scanned-page OCR is available via the private backend using Poppler
 and Tesseract; see [companion setup](companion/README.md).
+
+## Public multilingual learning workspace
+
+Live: [VidSense AI](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/)
+
+`public-web/` is the buildless source of the hosted public workspace. Run
+`python -m http.server 8766 --directory public-web` locally. The `companion/`
+extension and same-origin private mobile API edition also include the study
+queue, language directory and device tutor. The public website has no private
+Gemini key or cloud inference endpoint. Compatible desktop browsers may use
+built-in translation and Prompt API models; model availability/language support
+is checked at runtime. Mobile users can use local reading, subtitle and study
+tools plus an owner-configured private API for AI. Native OTT apps and protected
+streams are not captured. Study cards are local to each origin; JSON export and
+merge import permit manual device transfer. No automatic cloud sync.
+
+### Learning science
+
+The study mode uses retrieval practice, self-explanation and spaced review.
+The scheduling heuristic is not a validated individualized model, and scoring
+is the learner's self-assessment. See the references in Study mode.

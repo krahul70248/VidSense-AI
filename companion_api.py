@@ -31,7 +31,7 @@ class Subtitle(BaseModel):
 
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
-    language: Literal["Hinglish", "Hindi", "English", "Tamil", "Telugu", "Bengali", "Marathi"]
+    language: str = Field(min_length=1, max_length=64)
     cutoff: int = Field(ge=0, le=3600000000)
     cues: list[Subtitle] = Field(min_length=1, max_length=6)
 
@@ -63,6 +63,8 @@ async def explain(request: Request):
         data = Question.model_validate_json(body)
     except ValidationError:
         raise HTTPException(422, "Invalid question or subtitle evidence.") from None
+    if not data.language.strip():
+        raise HTTPException(422, "Missing explanation language.")
     if any(c.end <= c.start or c.end > data.cutoff for c in data.cues):
         raise HTTPException(422, "Evidence exceeds viewing position.")
     evidence = [Cue(c.start,c.end,c.text.strip()) for c in data.cues]

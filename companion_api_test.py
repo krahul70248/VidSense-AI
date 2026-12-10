@@ -29,6 +29,11 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(call.call_args.args[1][0].text,PAYLOAD["cues"][0]["text"])
         with patch("companion_api.answer_llm",side_effect=RuntimeError):
             self.assertEqual(self.client.post("/api/explain",json=PAYLOAD,headers={"Authorization":"Bearer "+TOKEN}).status_code,502)
+    def test_watch_multilingual(self):
+        with patch("companion_api.answer_llm",return_value="Mock answer") as call:
+            response=self.client.post("/api/explain",json={**PAYLOAD,"language":"Bhojpuri"},headers={"Authorization":"Bearer "+TOKEN})
+            self.assertEqual(response.status_code,200)
+            self.assertIn("Bhojpuri",call.call_args.args[0])
     def test_unconfigured(self):
         with patch.dict(os.environ, {"GEMINI_API_KEY":""}):
             self.assertEqual(self.client.post("/api/explain",json=PAYLOAD).status_code,503)

@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
-from companion_api import app, requests
+from companion_api import app, requests, MAX_BODY
 
 TOKEN = "test-token-at-least-24-characters"
 PAYLOAD = {"question":"Explain forged", "language":"Hinglish", "cutoff":45000,
@@ -34,11 +34,23 @@ class ApiTests(unittest.TestCase):
             response=self.client.post("/api/explain",json={**PAYLOAD,"language":"Bhojpuri"},headers={"Authorization":"Bearer "+TOKEN})
             self.assertEqual(response.status_code,200)
             self.assertIn("Bhojpuri",call.call_args.args[0])
+    def test_maximum_multilingual_evidence(self):
+        payload = {**PAYLOAD, "question": "क" * 4000,
+                   "cues": [{"start": 0, "end": 1000, "text": "🧠" * 3000} for _ in range(6)]}
+        import json
+        with patch("companion_api.answer_llm",return_value="Mock answer"):
+            result = self.client.post("/api/explain", content=json.dumps(payload), headers={"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"})
+            self.assertEqual(result.status_code, 200, result.text)
+    def test_blank_evidence_rejected(self):
+        payload = {**PAYLOAD, "cues": [{"start": 0, "end": 1000, "text": "   "}]}
+        with patch("companion_api.answer_llm") as call:
+            self.assertEqual(self.client.post("/api/explain",json=payload,headers={"Authorization":"Bearer "+TOKEN}).status_code,422)
+            call.assert_not_called()
     def test_unconfigured(self):
         with patch.dict(os.environ, {"GEMINI_API_KEY":""}):
             self.assertEqual(self.client.post("/api/explain",json=PAYLOAD).status_code,503)
     def test_payload_limit(self):
-        self.assertEqual(self.client.post("/api/explain",content=b"x"*32001,headers={"Authorization":"Bearer "+TOKEN}).status_code,413)
+        self.assertEqual(self.client.post("/api/explain",content=b"x"*(MAX_BODY+1),headers={"Authorization":"Bearer "+TOKEN}).status_code,413)
 
 class ReaderApiTests(unittest.TestCase):
     setUp = ApiTests.setUp

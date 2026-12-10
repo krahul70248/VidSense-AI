@@ -20,7 +20,7 @@ from companion_ocr import ocr_pages
 app = FastAPI(title="VidSense Companion", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"chrome-extension://[a-p]{32}",
                    allow_methods=["POST"], allow_headers=["Content-Type","Authorization"])
-MAX_BODY = 32000
+MAX_BODY = 280_000  # Supports maximum-length Unicode/escaped JSON fields.
 requests = deque()
 slots = asyncio.Semaphore(2)
 
@@ -50,9 +50,9 @@ def authorize(request: Request, require_ai=True):
 async def bounded_body(request: Request, limit=MAX_BODY):
     body = bytearray()
     async for chunk in request.stream():
-        body.extend(chunk)
-        if len(body) > limit:
+        if len(chunk) > limit - len(body):
             raise HTTPException(413, "Request too large.")
+        body.extend(chunk)
     return bytes(body)
 
 @app.post("/api/explain")
@@ -63,8 +63,8 @@ async def explain(request: Request):
         data = Question.model_validate_json(body)
     except ValidationError:
         raise HTTPException(422, "Invalid question or subtitle evidence.") from None
-    if not data.language.strip():
-        raise HTTPException(422, "Missing explanation language.")
+    if not data.language.strip() or not data.question.strip() or any(not c.text.strip() for c in data.cues):
+        raise HTTPException(422, "Missing question, explanation language or subtitle text.")
     if any(c.end <= c.start or c.end > data.cutoff for c in data.cues):
         raise HTTPException(422, "Evidence exceeds viewing position.")
     evidence = [Cue(c.start,c.end,c.text.strip()) for c in data.cues]
@@ -120,8 +120,14 @@ def extract_pdf(raw, ocr_language=""):
         raise ValueError("Encrypted PDF is not supported.")
     if len(reader.pages) > 100:
         raise ValueError("PDF must have at most 100 pages.")
-    pages = {number: (page.extract_text() or "").strip()
-             for number, page in enumerate(reader.pages, 1)}
+    pages = {}
+    size = 0
+    for number, page in enumerate(reader.pages, 1):
+        text = (page.extract_text() or "").strip()
+        size += len(text.encode("utf-8"))
+        if size > 1_900_000:
+            raise ValueError("Extracted text is too large.")
+        pages[number] = text
     missing = [number for number, text in pages.items() if not text]
     if missing and ocr_language:
         pages.update(ocr_pages(raw, missing, ocr_language))

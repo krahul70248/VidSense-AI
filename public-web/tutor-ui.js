@@ -21,7 +21,7 @@ export function mountTutor(root,sourceEl,{video=false}={}){
  q("run").onclick=async()=>{
    clear();sourceSnapshot=source();if(!sourceSnapshot){q("status").textContent="Load reading or find watched dialogue first.";return;}
    const g=gen;controller=new AbortController();const signal=controller.signal;q("run").disabled=true;q("stop").hidden=false;q("status").textContent="Checking device AI…";
-   try{const result=await tutor({api:globalThis.LanguageModel,source:Array.from(sourceSnapshot).slice(0,4000).join(""),question:q("question").value,mode:q("mode").value,language:q("lang").value,signal,onProgress:p=>{if(g===gen)q("status").textContent="Preparing model · "+p+"%";}});
+   try{const result=await tutor({api:globalThis.LanguageModel,source:Array.from(sourceSnapshot).slice(0,4000).join(""),question:q("question").value,mode:q("mode").value,language:q("lang").value,signal,onProgress:p=>{if(g===gen&&controller?.signal===signal)q("status").textContent="Preparing model · "+p+"%";}});
     if(g!==gen||source()!==sourceSnapshot)return;q("answer").textContent=result;q("answer").hidden=false;q("status").textContent="AI response · verify it against the original source.";
    }catch(e){if(g===gen){q("status").textContent=e.name==="AbortError"?"Cancelled.":e.message||"Device AI unavailable.";if(e.name!=="AbortError")practice();}}
    finally{if(g===gen){controller=null;q("run").disabled=false;q("stop").hidden=true;}}

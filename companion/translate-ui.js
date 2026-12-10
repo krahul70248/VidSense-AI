@@ -18,7 +18,7 @@ export function mountTranslator(root,{getText,sourceEl}={}){
   q("cancel").onclick=()=>{invalidate();escText(q("status"),"Cancelled. Original text preserved.");};
   q("translate").onclick=async()=>{
     invalidate();let g=generation;const ctrl=new AbortController();controller=ctrl;q("translate").disabled=true;q("cancel").hidden=false;escText(q("status"),"Checking language pair…");
-    try{const result=await deviceTranslate({api:globalThis.Translator,text:q("text").value,source:q("source").value,target:q("target").value,signal:ctrl.signal,onProgress:p=>{if(g===generation)escText(q("status"),"Preparing language model · "+p+"%")}});
+    try{const result=await deviceTranslate({api:globalThis.Translator,text:q("text").value,source:q("source").value,target:q("target").value,signal:ctrl.signal,onProgress:p=>{if(g===generation&&controller===ctrl)escText(q("status"),"Preparing language model · "+p+"%")}});
       if(g!==generation)return;last=result.text;q("result").textContent=last;q("result").hidden=false;q("speak").hidden=false;q("copy").hidden=false;escText(q("status"),result.kind==="same"?"Same source and target language; no translation performed.":"Device translation ready. Verify meaning against the original.");
     }catch(e){if(g===generation)escText(q("status"),e.name==="AbortError"?"Cancelled.":e.message||"Translation unavailable.");}
     finally{if(g===generation){q("translate").disabled=false;q("cancel").hidden=true;controller=null;}}

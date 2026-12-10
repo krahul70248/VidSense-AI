@@ -11,7 +11,19 @@ export async function pairAvailability(api,source,target,timeoutMs=2000){
  let timer;try{const state=await Promise.race([Promise.resolve().then(()=>api.availability({sourceLanguage:source,targetLanguage:target})),new Promise(resolve=>{timer=setTimeout(()=>resolve("unknown"),timeoutMs)})]);return ["available","downloadable","downloading","unavailable"].includes(state)?state:"unknown";}catch{return "unknown";}finally{clearTimeout(timer);}
 }
 export function codeLabel(rows,code){const lower=code.toLowerCase();return rows.find(r=>r[0].toLowerCase()===lower||r[2].toLowerCase()===lower)?.[1]||code}
-export async function deviceTranslate({api,text,source,target,onProgress=()=>{},signal}){
+// Bound each provider call even if the browser ignores cancellation.
+export function boundedModelCall(run,{signal,timeoutMs=30000,onLateValue=()=>{}}={}){
+ return new Promise((resolve,reject)=>{
+  let settled=false,timer;
+  const finish=(error,value)=>{if(settled)return false;settled=true;clearTimeout(timer);signal?.removeEventListener("abort",abort);error?reject(error):resolve(value);return true;};
+  const abort=()=>finish(new DOMException("Cancelled","AbortError"));
+  if(signal?.aborted){abort();return;}
+  signal?.addEventListener("abort",abort,{once:true});
+  timer=setTimeout(()=>finish(Error("Device model took too long. Try again or use local practice.")),timeoutMs);
+  Promise.resolve().then(()=>{if(settled)return;return run();}).then(value=>{if(!finish(null,value)&&value!=null){try{onLateValue(value)}catch{}}},error=>finish(error));
+ });
+}
+export async function deviceTranslate({api,text,source,target,onProgress=()=>{},signal,timeoutMs=30000}){
   if(!text.trim())throw Error("Enter text to translate.");
   if(Array.from(text).length>4000)throw Error("Translate up to 4,000 characters at a time.");
   source=validCode(source);target=validCode(target);
@@ -19,14 +31,14 @@ export async function deviceTranslate({api,text,source,target,onProgress=()=>{},
   if(source===target)return {text,kind:"same"};
   if(!api||typeof api.create!=="function")throw Error("On-device translation is not available in this browser. Try a supported desktop Chrome version; your original text remains available.");
   const options={sourceLanguage:source,targetLanguage:target};
-  const availability=await api.availability(options);
+  const availability=await boundedModelCall(()=>api.availability(options),{signal,timeoutMs:Math.min(timeoutMs,5000)});
   if(availability==="unavailable")throw Error("This language pair is not supported by your device model. Your source text has not been changed.");
   if(signal?.aborted)throw new DOMException("Cancelled","AbortError");
   let translator;
   try{
-    translator=await api.create({...options,signal,monitor(m){m.addEventListener("downloadprogress",e=>onProgress(Math.round(e.loaded*100)))}});
+    translator=await boundedModelCall(()=>api.create({...options,signal,monitor(m){m.addEventListener("downloadprogress",e=>onProgress(Math.round(e.loaded*100)))}}),{signal,timeoutMs,onLateValue:v=>v?.destroy?.()});
     if(signal?.aborted)throw new DOMException("Cancelled","AbortError");
-    const translated=await translator.translate(text,{signal});
+    const translated=await boundedModelCall(()=>translator.translate(text,{signal}),{signal,timeoutMs});
     if(typeof translated!=="string"||!translated.trim())throw Error("The model returned no translation.");
     return {text:translated,kind:"model"};
   }finally{translator?.destroy?.();}

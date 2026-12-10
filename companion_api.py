@@ -20,6 +20,13 @@ from companion_ocr import ocr_pages
 app = FastAPI(title="VidSense Companion", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"chrome-extension://[a-p]{32}",
                    allow_methods=["POST"], allow_headers=["Content-Type","Authorization"])
+@app.middleware("http")
+async def prevent_cloud_cache(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/cloud/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
 MAX_BODY = 32000
 requests = deque()
 slots = asyncio.Semaphore(2)
@@ -159,5 +166,8 @@ async def pdf(request: Request):
         raise HTTPException(422, str(error)) from None
     except Exception:
         raise HTTPException(422, "Cannot extract this PDF.") from None
+
+from companion_ai import build_router
+app.include_router(build_router(authorize, bounded_body))
 
 app.mount("/", StaticFiles(directory=Path(__file__).resolve().parent/"companion", html=True), name="companion")

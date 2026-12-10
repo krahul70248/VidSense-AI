@@ -83,3 +83,66 @@ class OcrApiTests(unittest.TestCase):
         r=self.client.post("/api/pdf?ocr=eng",content=buf.getvalue(),headers=headers)
         self.assertEqual(r.status_code,200,r.text)
         self.assertIn("Reliable learning",r.json()["text"])
+
+class CloudApiTests(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict(os.environ, {"VIDSENSE_ACCESS_TOKEN": TOKEN, "OPENAI_API_KEY": "mock-not-a-real-key"})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.client = TestClient(app)
+        self.auth = {"Authorization": "Bearer " + TOKEN}
+
+    def test_cloud_auth_and_missing_provider(self):
+        self.assertEqual(self.client.get("/api/cloud/capabilities").status_code, 401)
+        with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
+            r = self.client.get("/api/cloud/capabilities", headers=self.auth)
+            self.assertFalse(r.json()["voice"])
+            self.assertEqual(r.headers["cache-control"], "no-store")
+            self.assertEqual(self.client.post("/api/cloud/translate",
+                headers=self.auth, json={"text":"hello","source":"en","target":"gu"}).status_code,503)
+            same = self.client.post("/api/cloud/translate",
+                headers=self.auth, json={"text":"નમસ્તે","source":"gu","target":"gu"})
+            self.assertEqual(same.json(),{"text":"નમસ્તે","kind":"same"})
+
+    def test_translate_validation_and_provider(self):
+        with patch("companion_ai.provider_translate", return_value="નમસ્તે") as call:
+            r = self.client.post("/api/cloud/translate", headers=self.auth,
+                json={"text":"hello","source":"en","target":"gu"})
+            self.assertEqual(r.json(),{"text":"નમસ્તે","kind":"cloud-model"})
+            self.assertEqual(call.call_args.args[0].target,"gu")
+            bad = self.client.post("/api/cloud/translate",headers=self.auth,
+                json={"text":"hello","source":"http://bad","target":"gu"})
+            self.assertEqual(bad.status_code,422)
+            self.assertEqual(call.call_count,1)
+
+    def test_voice_permission_and_session_lifecycle(self):
+        from unittest.mock import AsyncMock
+        data = {"sdp":"v=0\r\no=- test SDP offer", "known":"hi", "target":"ru"}
+        with TestClient(app) as client, patch("companion_ai.provider_voice", new_callable=AsyncMock) as start, patch("companion_ai.provider_hangup",new_callable=AsyncMock) as stop:
+            start.return_value=("rtc_test123","v=0\r\no=- test SDP answer")
+            self.assertEqual(client.post("/api/cloud/voice",json=data).status_code,401)
+            r=client.post("/api/cloud/voice",headers=self.auth,json=data)
+            self.assertEqual(r.status_code,200)
+            self.assertEqual(r.json()["limit_seconds"],180)
+            self.assertNotIn("mock-not-a-real-key",r.text)
+            self.assertEqual(client.post("/api/cloud/voice",headers=self.auth,json=data).status_code,429)
+            self.assertEqual(client.post("/api/cloud/voice/end",headers=self.auth,json={"call_id":"rtc_other"}).status_code,200)
+            stop.assert_not_awaited()
+            self.assertTrue(client.post("/api/cloud/voice/end",headers=self.auth,json={"call_id":"rtc_test123"}).json()["ended"])
+            stop.assert_awaited_once_with("rtc_test123")
+
+    def test_provider_response_shapes(self):
+        import asyncio
+        import httpx
+        from companion_ai import provider_translate,provider_voice,Translation,VoiceOffer
+        from unittest.mock import AsyncMock
+        res=httpx.Response(200,json={"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"வணக்கம்"}]}]})
+        with patch("companion_ai.provider_post",new_callable=AsyncMock,return_value=res) as call:
+            self.assertEqual(asyncio.run(provider_translate(Translation(text="hello",source="en",target="ta"))),"வணக்கம்")
+            self.assertEqual(call.call_args.args[0],"/responses")
+            self.assertFalse(call.call_args.kwargs["json"]["store"])
+        res=httpx.Response(201,text="v=0\r\no=- answer",headers={"Location":"/v1/realtime/calls/rtc_example"})
+        with patch("companion_ai.provider_post",new_callable=AsyncMock,return_value=res) as call:
+            self.assertEqual(asyncio.run(provider_voice(VoiceOffer(sdp="v=0\r\no=- example offer",known="hi",target="kn")))[0],"rtc_example")
+            self.assertEqual(call.call_args.args[0],"/realtime/calls")
+            self.assertIn("session",call.call_args.kwargs["files"])

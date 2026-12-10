@@ -123,3 +123,50 @@ not have the PDF/OCR backend.
 - Listen from here reads passages in sequence when a device voice is available. Device translation and device AI depend on the browser model; optional private AI requires a configured server.
 - Browser-internal pages, PDF viewers, paywalls and restricted/embedded content are not bypassed. If extraction fails, paste authorized text.
 - Existing unpacked installation: replace the old companion folder with the new release and click Reload on chrome://extensions.
+
+### Optional cloud translation and natural voice (private server)
+
+The existing local speaking lessons and on-device translation remain free and
+do not need a cloud provider. The private server edition adds an optional AI
+language mentor on `/speak.html`. This uses a server-mediated WebRTC voice
+session and OpenAI Responses translation. It is not a certification that every
+language or dialect is supported.
+
+Configure these values as **server-side hosting secrets/environment variables**,
+never in frontend code or Git:
+
+- `VIDSENSE_ACCESS_TOKEN`: a random private access token, at least 24 characters.
+- `OPENAI_API_KEY`: an authorized API project key with model access and billing.
+- Optional `VIDSENSE_TEXT_MODEL` (default `gpt-6.1-terra`) and
+  `VIDSENSE_VOICE_MODEL` (default `gpt-realtime-2.1-mini`).
+- `GEMINI_API_KEY` remains independent, for the earlier private reading/video tutor.
+
+Build using `Dockerfile.companion` and run behind HTTPS, with a **single server
+worker** for the private beta. Only authorized testers should receive the
+private access token. The voice UI discloses AI-generated speech and asks for
+microphone access only after a user starts a session. Text/audio sent to the
+cloud provider is subject to that provider's data terms; the app does not
+persist the token, audio or transcripts.
+
+The private endpoints are `GET /api/cloud/capabilities`,
+`POST /api/cloud/translate`, `POST /api/cloud/voice` and
+`POST /api/cloud/voice/end`. All require a private bearer token (no API key in
+the browser). A session is limited to one concurrent call, with a three-minute
+client timer and server-side hangup attempt. The in-memory guard cannot survive
+a process crash or multiple workers; configure independent provider spend
+controls before use. Request throttling is an additional protection, not
+a guarantee against billed usage. Standard provider quotas apply.
+
+For a production public launch, use real per-user authentication, durable
+rate limits/session cleanup, provider project budgets, consent and language
+quality checks. Do not expose a shared private access token to public visitors.
+The existing static public site does not automatically access this private
+backend. Test supported target languages with fluent speakers before claiming
+coverage; broad-model translation is not equivalent to validated IndicTrans2
+support for all 22 Scheduled Languages.
+
+Local verification: `python -m unittest companion_api_test -v`.
+The cloud provider tests are mocked; no paid requests or actual audio are
+made by these tests. Provider documentation:
+https://developers.openai.com/api/docs/guides/realtime-webrtc
+https://developers.openai.com/api/docs/guides/text

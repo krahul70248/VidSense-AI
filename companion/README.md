@@ -103,9 +103,17 @@ not live web fact-checking. Navigating to another passage hides stale AI answers
 
 For text-based, authorized PDFs, the optional private server extracts text
 (up to 5 MB, 100 pages). The uploaded PDF is sent to your private server, not
-to Gemini. Password-protected, scanned, DRM-protected or complex-layout PDFs
-are not guaranteed; OCR and native e-reader integration are not implemented.
+to Gemini. Password-protected, DRM-protected or complex-layout PDFs are not guaranteed. Optional scanned-page OCR supports installed Tesseract language data; native e-reader integration is not implemented.
 The API token is required for extraction, but a Gemini key is not.
 
 Study notes are local to the current reading session; export them before
 loading another document or closing the app.
+
+### Optional scanned PDF OCR
+
+Select English, Hindi, or mixed OCR when extracting a PDF. The private server
+uses Poppler and Tesseract on up to ten pages without embedded text, with a
+90-second recognition budget. The container includes English and Hindi data;
+other language data can be installed by the server operator. OCR is opt-in,
+may make errors, and never sends images to Gemini. The hosted local demo does
+not have the PDF/OCR backend.

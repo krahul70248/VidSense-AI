@@ -350,3 +350,6 @@ TXT/Markdown and server-side text-PDF extraction. Learn passage by passage,
 search multilingual text, resize it, listen using available device voices,
 and optionally ask the AI tutor to explain, translate, or check understanding
 in a requested language. See [Read & Learn instructions](companion/README.md#universal-read--learn).
+
+Optional scanned-page OCR is available via the private backend using Poppler
+and Tesseract; see [companion setup](companion/README.md).

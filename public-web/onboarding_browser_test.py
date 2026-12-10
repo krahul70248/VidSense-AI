@@ -44,8 +44,9 @@ with sync_playwright() as p:
             page.get_by_role("button",name="Play sample video").click()
             # Installed Chromium may not have H.264 decoding; browser UI test has
             # separately exercised playback. Here verify the local media is linked.
-            expect(page.locator("#video")).to_have_attribute("src","sample-scene.mp4")
+            assert page.locator("#video").get_attribute("src") in ("sample-scene.mp4","sample-scene.webm")
             assert page.request.get(BASE+"/sample-scene.mp4").ok
+            assert page.request.get(BASE+"/sample-scene.webm").ok
             assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
             page.get_by_role("link",name="Start / Install",exact=True).click()
             page.get_by_role("link",name="Open study queue",exact=True).click()

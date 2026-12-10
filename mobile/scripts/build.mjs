@@ -4,7 +4,7 @@ import path from "node:path";
 import {build} from "esbuild";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),".."),src=path.join(root,"../public-web"),out=path.join(root,"www");
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
-for(const name of await readdir(src)){if(/\.(html|css|js|png|svg|json|txt|mp4)$/.test(name))await cp(path.join(src,name),path.join(out,name));}
+for(const name of await readdir(src)){if(/\.(html|css|js|png|svg|json|txt|mp4|webm)$/.test(name))await cp(path.join(src,name),path.join(out,name));}
 await build({entryPoints:[path.join(root,"scripts/native-adapter.js")],bundle:true,format:"iife",platform:"browser",target:"es2020",minify:true,outfile:path.join(out,"native-adapter.js")});
 async function edit(name,fn){const p=path.join(out,name);const old=await readFile(p,"utf8"),next=fn(old);if(old===next)throw Error("Native adaptation did not apply: "+name);await writeFile(p,next);}
 for(const name of await readdir(out)){if(name.endsWith(".html"))await edit(name,s=>s.replace("</head>",'<script src="native-adapter.js"></script></head>'));}

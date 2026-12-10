@@ -16,3 +16,41 @@ export function matchTopics(text,topics=TOPICS){
 }
 export function getTopic(id){return TOPICS.find(t=>t.id===id)||null}
 export function selectResources(topic,level){if(!topic)return [];return level==="deeper"?[...topic.resources].sort((a,b)=>Number(b[4]==="deeper")-Number(a[4]==="deeper")):[...topic.resources].sort((a,b)=>Number(b[4]==="beginner")-Number(a[4]==="beginner"))}
+
+// Local, learner-controlled daily practice. Not an assessment or AI-generated recommendation.
+export const DAILY_KEY="vidsense.daily.learning.v1";
+export function localDay(date=new Date()){
+ return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+}
+export function dailyHistory(raw){
+ if(!Array.isArray(raw))return [];
+ const byDay=new Map();
+ for(const item of raw.slice(-180)){
+  if(!item||typeof item.day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(item.day)||!getTopic(item.topic)||!["all","curious","student","business","farming"].includes(item.interest))continue;
+  byDay.set(item.day+"|"+item.interest,{day:item.day,topic:item.topic,interest:item.interest,complete:item.complete===true});
+ }
+ return [...byDay.values()].slice(-180);
+}
+export function planDaily({day,interest="all",eligible=null,history=[]}){
+ const choices=TOPICS.filter(t=>!eligible||eligible.includes(t.id));if(!choices.length)return null;
+ const rows=dailyHistory(history);const existing=rows.find(r=>r.day===day&&r.interest===interest&&choices.some(t=>t.id===r.topic));if(existing)return existing;
+ const lastSeen=id=>rows.filter(r=>r.topic===id&&r.day<day&&r.complete).map(r=>r.day).sort().at(-1)||"";
+ const pick=[...choices].sort((a,b)=>lastSeen(a.id).localeCompare(lastSeen(b.id))||a.id.localeCompare(b.id))[0];
+ return {day,topic:pick.id,interest,complete:false};
+}
+export const DAILY_PROJECTS={
+ internet:["Draw a journey from your phone to a website; mark where lost data might be resent.","फ़ोन से वेबसाइट तक डेटा का रास्ता बनाइए; खोया डेटा कहाँ फिर भेजा जा सकता है, दिखाइए।"],
+ coding:["Write steps for sorting five numbers, then test with another set.","पाँच संख्याएँ क्रम में लगाने के निर्देश लिखें और दूसरे उदाहरण पर जाँचें।"],
+ math:["Compare the unit price of two imaginary shop packs and explain your calculation.","दुकान के दो काल्पनिक पैकेटों की प्रति इकाई कीमत निकालें और समझाएँ।"],
+ english:["Write a three-line introduction, then say it aloud if you feel comfortable.","तीन पंक्तियों में परिचय लिखें और सहज हों तो बोलें।"],
+ science:["Compare two everyday plants; write three observations and one question.","दो सामान्य पौधों की तुलना करें; तीन अवलोकन और एक सवाल लिखें।"],
+ safety:["Invent a suspicious message and identify three warning signs without opening any links.","एक काल्पनिक संदिग्ध संदेश बनाकर तीन चेतावनी संकेत पहचानें; लिंक न खोलें।"],
+ business:["Choose a daily problem and sketch a solution; ask a willing person whether it would help.","रोज़ की समस्या चुनकर समाधान बनाएँ; इच्छुक व्यक्ति से पूछें क्या उपयोगी होगा।"],
+ ai:["Choose a small prediction task; list useful examples and cases where predictions might fail.","एक छोटा अनुमान कार्य चुनें; उपयोगी उदाहरण और गलत अनुमान के मामले लिखें।"],
+ quantum:["Draw a comparison of a classical bit and a qubit; label what the comparison cannot explain.","बिट और क्यूबिट की तुलना के चित्र बनाएँ और उसकी सीमाएँ लिखें।"],
+ agriculture:["Compare two hypothetical watering plans and list what measurements would help you decide.","सिंचाई की दो काल्पनिक योजनाएँ तुलना करें और निर्णय के लिए ज़रूरी माप लिखें।"],
+ space:["Draw the Earth–Moon system and list one question to check against an official science source.","पृथ्वी–चंद्रमा प्रणाली का चित्र बनाकर आधिकारिक विज्ञान स्रोत से जाँचने का सवाल लिखें।"],
+ engineering:["Build a paper bridge and compare two designs using small objects.","कागज़ का पुल बनाकर छोटी चीज़ों से दो डिज़ाइन की तुलना करें।"],
+ economy:["Create a fictional household budget and discuss one trade-off.","एक काल्पनिक घरेलू बजट बनाएँ और किसी एक समझौते पर विचार करें।"],
+ research:["Compare two original sources; note one agreement and one remaining question.","दो मूल स्रोतों की तुलना करें; एक सहमति और एक बाकी सवाल लिखें।"]
+};

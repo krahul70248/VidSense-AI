@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const extension=location.protocol==="chrome-extension:" && !!globalThis.chrome?.scripting;
 let cues=[],seconds=0,query="",demo=false,mode="manual",objectURL=null,busy=false,epoch=0,sourceGeneration=0;
 let aiController=null, aiCutoff=null, aiGeneration=0;
+let renderedKey=null;
 function clearAI(message=""){
   aiGeneration++;aiController?.abort();aiController=null;aiCutoff=null;
   $("aiAnswer").hidden=true;$("aiAnswer").textContent="";$("aiStatus").textContent=message;$("explain").disabled=false;
@@ -10,9 +11,13 @@ function clearAI(message=""){
 function render(){
   if(aiCutoff!==null && (!Number.isFinite(seconds)||seconds*1000<aiCutoff))clearAI("Viewing point changed; request a new explanation.");
   $("position").textContent=clock(seconds);
+  if(mode==="local"&&Number.isFinite(seconds)&&document.activeElement!==$("manual"))$("manual").value=clock(seconds);
   const matches=search(cues,seconds,query);
+  const key=JSON.stringify([demo,Number.isFinite(seconds),!!cues.length,query,demo&&seconds>=40,matches.map(c=>[c.start,c.end,c.text])]);
+  if(key===renderedKey)return;renderedKey=key;
   $("results").replaceChildren();
-  $("demoAnswer").hidden=true;
+  if(!$("demoAnswer").hidden&&!(demo&&seconds>=40&&/\bforged\b/i.test(query))){window.speechSynthesis?.cancel();if($("demoVoiceStatus"))$("demoVoiceStatus").textContent="";}
+  $("demoAnswer").hidden=true; if($("speakDemo"))$("speakDemo").hidden=true;
   if(!cues.length){$("resultStatus").textContent="Load subtitles and choose a viewing position.";return;}
   $("resultStatus").textContent=!Number.isFinite(seconds)?"Sync unavailable. Set a manual time.":matches.length?matches.length+" matching watched dialogue cue(s).":"No matching dialogue before your viewing point.";
   for(const c of matches){
@@ -23,10 +28,10 @@ function render(){
   }
   if(demo && seconds>=40 && /\bforged\b/i.test(query)){
     $("demoAnswer").textContent="Hinglish demo: Forged ka matlab hai kisi asli document jaisi nakli copy banana. Yahan delivery receipt nakli banayi gayi thi.";
-    $("demoAnswer").hidden=false;
+    $("demoAnswer").hidden=false; if($("speakDemo"))$("speakDemo").hidden=false;
   }
 }
-function resetPosition(value=0){clearAI();epoch++;mode="manual";seconds=value;$("manual").value=clock(value);$("syncStatus").textContent="Manual position. Future dialogue stays hidden.";render();}
+function resetPosition(value=0){clearAI();epoch++;if(mode==="local")video.pause();mode="manual";seconds=value;$("manual").value=clock(value);$("syncStatus").textContent="Manual position. Future dialogue stays hidden.";render();}
 function load(raw,name,isDemo=false){
   try{
     const next=parse(raw);
@@ -135,3 +140,9 @@ if(extension){
   navigator.serviceWorker.register("./offline.js").catch(()=>{});
 }
 render();
+
+$("playDemo")?.addEventListener("click",()=>{sourceGeneration++;load(DEMO,"Original illustrated mystery",true);clearAI();epoch++;mode="local";seconds=NaN;$("manual").value="00:00:00";video.pause();if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}video.src="sample-scene.mp4";video.hidden=false;$("localPlayer").open=true;$("syncStatus").textContent="Sample video · play or seek; dialogue follows the player clock.";render();video.play().catch(()=>{$("syncStatus").textContent="Tap play to start the sample video.";});});
+if(location.hash==="#demo")$("playDemo")?.click();
+
+$("speakDemo")?.addEventListener("click",()=>{if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){$("demoVoiceStatus").textContent="Read aloud is unavailable on this device.";return;}const u=new SpeechSynthesisUtterance($("demoAnswer").textContent);u.lang="hi-IN";u.onend=()=>$("demoVoiceStatus").textContent="Reading finished.";u.onerror=()=>$("demoVoiceStatus").textContent="Device voice unavailable. Try reading the explanation onscreen.";speechSynthesis.cancel();speechSynthesis.speak(u);$("demoVoiceStatus").textContent="Speaking with device voice…";});
+window.addEventListener("pagehide",()=>window.speechSynthesis?.cancel());

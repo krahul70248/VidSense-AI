@@ -1,4 +1,4 @@
-const CACHE="vidsense-public-6";
+const CACHE="vidsense-public-9";
 const FILES=["./start.html","./start.js","./start-core.js","./offline-register.js","./share-qr.svg","./tutor-core.js","./tutor-ui.js","./study.html","./study.js","./study-core.js","./study-bridge.js","./index.html","./languages.html","./languages.js","./translate-core.js","./translate-ui.js","./languages.json","./language-data-attribution.txt","./language-data-license.txt","./watch.html","./landing.js","./landing.css","./reader.html","./reader.js","./reader-core.js","./style.css","./app.js","./core.js","./webmanifest.json","./icon-192.png","./icon-512.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("vidsense-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

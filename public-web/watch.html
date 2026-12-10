@@ -11,13 +11,13 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main><a class="button secondary" href="start.html">Start / Install</a> <a class="button secondary" href="index.html">VidSense AI home</a> <a class="button secondary" href="languages.html">Language Lab</a><p class="cue" role="note">Hosted local-mode app · video and reading tools work in your browser. Server AI and PDF extraction are disabled here; use the private backend from the <a style="color:var(--accent)" href="https://github.com/krahul70248/Video-Q-A">GitHub project</a> for those features.</p>
-<header><span class="brand-mark" aria-hidden="true">▶</span><div><p class="eyebrow">VIDSENSE AI</p><h1>Watch Companion</h1></div><span class="badge">LOCAL</span></header>
+<main><a class="button secondary" href="start.html">Start / Install</a> <a class="button secondary" href="index.html">VidSense AI home</a> <a class="button secondary" href="languages.html">Language Lab</a><p class="cue" role="note">Hosted local-mode app · video and reading tools work in your browser. Server AI and PDF extraction are disabled here; contact the founder for private-server setup.</p>
+<header><span class="brand-mark" aria-hidden="true">▶</span><div><p class="eyebrow">VIDSENSE AI · BY RAHUL KUMAR</p><h1>Watch Companion</h1></div><span class="badge">LOCAL</span></header>
 <p class="intro">Understand the dialogue. Stay in the story.</p><a class="button secondary" href="reader.html">Read &amp; Learn · books and webpages</a>
 <section class="card" aria-labelledby="source-title">
   <h2 id="source-title">1 · Your subtitles</h2>
-  <p>Use subtitles you have permission to process. Nothing is uploaded.</p>
-  <div class="actions"><button id="demo">Try demo</button><label for="subtitle">Open SRT / VTT</label><input id="subtitle" type="file" accept=".srt,.vtt,text/plain,text/vtt"></div>
+  <p>Use subtitles you have permission to process. Nothing is uploaded. The sample is an original silent illustrated video with timed dialogue.</p>
+  <div class="actions"><button id="demo">Try demo</button><button id="playDemo" class="secondary">Play sample video</button><label for="subtitle">Open SRT / VTT</label><input id="subtitle" type="file" accept=".srt,.vtt,text/plain,text/vtt"></div>
   <details><summary>Paste subtitles instead</summary><label for="paste" class="sr">Subtitle content</label><textarea id="paste" rows="4" maxlength="2000000" placeholder="Paste SRT or WebVTT"></textarea><button id="loadPaste">Load subtitles</button></details>
   <p id="source" role="status" class="status">No subtitles loaded.</p>
 </section>
@@ -32,7 +32,7 @@
 <section class="card" aria-labelledby="question-title">
   <h2 id="question-title">3 · Ask about the scene</h2>
   <form id="questionForm"><label for="query" class="sr">Question or keyword</label><input id="query" maxlength="4000" placeholder="What does forged mean?"><button type="submit">Find dialogue</button></form>
-  <div id="demoAnswer" class="answer" hidden></div>
+  <div id="demoAnswer" class="answer" hidden></div><button id="speakDemo" class="secondary" hidden>Listen to Hinglish explanation</button><p id="demoVoiceStatus" role="status"></p>
   <p id="resultStatus" role="status">Load subtitles and choose a viewing position.</p>
   <div id="results"></div>
   <details id="aiSettings" hidden>

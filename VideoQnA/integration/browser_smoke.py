@@ -18,5 +18,17 @@ with sync_playwright() as p:
         assert not errors, errors
         assert not page.evaluate("document.documentElement.scrollWidth > innerWidth"), "Horizontal page overflow"
         print(f"PASS: {width}x{height} sample lesson, search and evidence")
+        page.goto("http://localhost:8501/Watch_Companion", wait_until="domcontentloaded")
+        page.get_by_role("heading", name="Watch Companion", exact=True).wait_for()
+        query = page.get_by_placeholder("What does forged mean?")
+        query.fill("forged")
+        query.press("Enter")
+        page.get_by_text("Hinglish demo:", exact=False).wait_for()
+        query.fill("clock tower")
+        query.press("Enter")
+        page.get_by_text("No matching dialogue before your viewing point.", exact=False).wait_for()
+        assert not errors, errors
+        assert not page.evaluate("document.documentElement.scrollWidth > innerWidth"), "Watch page overflow"
+        print(f"PASS: {width}x{height} watch companion and future-dialogue filtering")
         page.close()
     browser.close()

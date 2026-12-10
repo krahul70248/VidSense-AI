@@ -35,7 +35,8 @@ export function planDaily({day,interest="all",eligible=null,history=[]}){
  const choices=TOPICS.filter(t=>!eligible||eligible.includes(t.id));if(!choices.length)return null;
  const rows=dailyHistory(history);const existing=rows.find(r=>r.day===day&&r.interest===interest&&choices.some(t=>t.id===r.topic));if(existing)return existing;
  const lastSeen=id=>rows.filter(r=>r.topic===id&&r.day<day&&r.complete).map(r=>r.day).sort().at(-1)||"";
- const pick=[...choices].sort((a,b)=>lastSeen(a.id).localeCompare(lastSeen(b.id))||a.id.localeCompare(b.id))[0];
+ const order=eligible||TOPICS.map(t=>t.id);
+ const pick=[...choices].sort((a,b)=>lastSeen(a.id).localeCompare(lastSeen(b.id))||order.indexOf(a.id)-order.indexOf(b.id))[0];
  return {day,topic:pick.id,interest,complete:false};
 }
 export const DAILY_PROJECTS={

@@ -11,6 +11,7 @@ test("daily plan is stable, interest-specific and rotates completed topics",()=>
  for(const [interest,eligible] of Object.entries(PERSONAS)){
   const plan=planDaily({day,interest,eligible});
   assert.ok(!eligible||eligible.includes(plan.topic));
+  if(eligible)assert.equal(plan.topic,eligible[0]);
   const completed={...plan,complete:true};
   assert.deepEqual(planDaily({day,interest,eligible,history:[plan,completed]}),completed);
   const next=planDaily({day:"2026-12-11",interest,eligible,history:[completed]});

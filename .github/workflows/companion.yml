@@ -1,9 +1,9 @@
 name: Watch Companion extension and mobile
 on:
   push:
-    paths: ['companion/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_ocr.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
+    paths: ['companion/**', 'public-web/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_ocr.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
   pull_request:
-    paths: ['companion/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_ocr.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
+    paths: ['companion/**', 'public-web/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_ocr.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test companion/*.test.mjs
+      - run: node --test companion/*.test.mjs public-web/*.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

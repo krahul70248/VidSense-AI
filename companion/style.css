@@ -4,3 +4,8 @@
 #aiSettings label,#aiSettings input,#aiSettings select{display:block;width:100%;margin:8px 0}#aiSettings button{width:100%;margin-top:8px}#aiAnswer{white-space:pre-wrap}
 
 main>a.button{display:inline-block;text-decoration:none;margin:0 0 12px}.card>label,.card>input,.card>select,.card>textarea,.card details>label,.card details>input{display:block;margin:8px 0;width:100%}#passage{font-size:18px;line-height:1.8;white-space:pre-wrap;unicode-bidi:plaintext}button:disabled{opacity:.55;cursor:not-allowed}#readerAnswer{white-space:pre-wrap;unicode-bidi:plaintext}
+.translate-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}.translate-row label{display:block}.translate-row input{width:100%;min-width:0}.translated{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #55ad96;border-radius:9px;padding:12px;margin:12px 0;background:#173e37}.fine{font-size:14px;color:var(--muted)}@media(max-width:420px){.translate-row{grid-template-columns:1fr}}
+
+#add{display:block}#add label{display:block;margin-top:12px}main>nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}main>nav a{text-decoration:none;display:inline-flex;align-items:center}.card a{color:var(--accent)}.card a.button{color:var(--text)}#question,#answer,#source{unicode-bidi:plaintext;overflow-wrap:anywhere;white-space:pre-wrap}
+
+#deviceTutor label{display:block;margin-top:10px}#deviceTutor select{display:block;width:100%;margin-bottom:10px}#deviceTutor .answer{white-space:pre-wrap;unicode-bidi:plaintext}

@@ -40,13 +40,13 @@
     <p>Only matching watched dialogue and your question are sent to the configured server. AI may speculate; local evidence is safer for avoiding spoilers.</p>
     <label for="endpoint">VidSense server origin</label><input id="endpoint" type="url" placeholder="https://your-vidsense-server.example">
     <label for="accessToken">Companion access token (not the Gemini API key)</label><input id="accessToken" type="password" autocomplete="off" maxlength="256">
-    <label for="language">Explanation language</label><select id="language"><option>Hinglish</option><option>Hindi</option><option>English</option><option>Tamil</option><option>Telugu</option><option>Bengali</option><option>Marathi</option></select>
+    <label for="language">Explanation language</label><input id="language" value="Hinglish" maxlength="64" placeholder="Any language name or code">
     <button id="explain" type="button">Explain watched dialogue with AI</button>
     <p id="aiStatus" role="status"></p><div id="aiAnswer" class="answer" hidden></div>
   </details>
 </section>
-<footer>Private by design · No account · No protected-stream capture.<br>Local keyword evidence; optional AI with a configured server. The original demo includes an authored Hinglish explanation. Native OTT apps are not synced.</footer>
+<section class="card"><h2>Private device AI tutor</h2><div id="deviceTutor"></div></section><section class="card"><h2>Remember this idea</h2><button id="studyBridge">Make a study card</button><p id="studyBridgeStatus" role="status"></p><p><a href="study.html">Open study queue</a> · <a href="languages.html">Language Lab</a></p></section><section class="card"><h2>On-device translation</h2><details><summary>Open translator</summary><div id="inlineTranslator"></div></details></section><footer>Private by design · No account · No protected-stream capture.<br>Local keyword evidence; optional AI with a configured server. The original demo includes an authored Hinglish explanation. Native OTT apps are not synced.</footer>
 </main>
 <script type="module" src="app.js"></script>
-</body>
+<script type="module" src="learning-integrations.js"></script></body>
 </html>

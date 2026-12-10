@@ -1,8 +1,8 @@
 {
-  "name": "VidSense Watch Companion",
-  "short_name": "VidSense",
+  "name": "VidSense AI — Universal Learning Companion",
+  "short_name": "VidSense AI",
   "id": "./",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#121b2d",
@@ -19,6 +19,25 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    }
+  ],
+  "description": "Read, watch, translate and practice with your personal learning companion.",
+  "shortcuts": [
+    {
+      "name": "Read & Learn",
+      "url": "./reader.html"
+    },
+    {
+      "name": "Watch Companion",
+      "url": "./watch.html"
+    },
+    {
+      "name": "Study",
+      "url": "./study.html"
+    },
+    {
+      "name": "Language Lab",
+      "url": "./languages.html"
     }
   ]
 }

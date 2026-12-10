@@ -30,3 +30,11 @@ jobs:
             sleep 1
           done
           python companion/browser_test.py
+      - name: Test public onboarding and offline navigation
+        run: |
+          python -m http.server 8766 --directory public-web >/tmp/public-web.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8766/start.html >/dev/null; then break; fi
+            sleep 1
+          done
+          python public-web/onboarding_browser_test.py

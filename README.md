@@ -374,3 +374,15 @@ merge import permit manual device transfer. No automatic cloud sync.
 The study mode uses retrieval practice, self-explanation and spaced review.
 The scheduling heuristic is not a validated individualized model, and scoring
 is the learner's self-assessment. See the references in Study mode.
+
+
+### Install or share VidSense AI
+
+Visit the public [Start Here setup guide](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/start).
+It includes Android Chrome, iPhone/iPad Safari, and desktop Chrome instructions,
+browser capability checks, a QR code and shareable link, plus the optional
+unpacked desktop extension installation. The web app does not require an APK,
+App Store listing, or account for its local tools. Offline pages are cached after
+the first successful online load; AI models, device voices and remote APIs may
+still need connectivity. Desktop extension compatibility with protected OTT
+players is not guaranteed. The extension is not a Chrome Web Store release.

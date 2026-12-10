@@ -1,0 +1,21 @@
+import {PUBLIC_URL,deviceType,isStandalone,interfaceStatus,modelStatus} from "./start-core.js";
+import {registerOffline} from "./offline-register.js";
+const $=id=>document.getElementById(id);
+let deferred=null,installing=false,accepted=false,installed=isStandalone({matchMedia:window.matchMedia.bind(window),standalone:navigator.standalone});
+const buttons=[...document.querySelectorAll("[data-device]")],panels=[...document.querySelectorAll("[data-panel]")];
+function choose(device){for(const b of buttons){b.setAttribute("aria-pressed",String(b.dataset.device===device));}for(const p of panels)p.hidden=p.dataset.panel!==device;$("deviceStatus").textContent="Showing "+({android:"Android",ios:"iPhone / iPad",desktop:"desktop / laptop"}[device])+" setup. You can choose another device.";}
+choose(deviceType({userAgent:navigator.userAgent,platform:navigator.userAgentData?.platform||navigator.platform,maxTouchPoints:navigator.maxTouchPoints}));for(const b of buttons)b.onclick=()=>choose(b.dataset.device);
+function refreshInstall(){const b=$("installApp");b.hidden=installed||!deferred;b.disabled=installing;b.textContent=installing?"Opening browser install…":"Install VidSense AI";$("installStatus").textContent=installed?"VidSense is open in app mode or was just installed.":accepted?"Browser accepted the installation request. Check your app launcher.":deferred?"Your browser offers installation.": "No direct install prompt is available yet. Use your browser menu or continue without installing.";}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;refreshInstall()});
+window.addEventListener("appinstalled",()=>{installed=true;deferred=null;refreshInstall()});
+$("installApp").onclick=async()=>{if(!deferred||installing)return;installing=true;refreshInstall();const prompt=deferred;deferred=null;try{await prompt.prompt();const choice=await prompt.userChoice;if(choice?.outcome==="accepted")accepted=true;}catch{}finally{installing=false;refreshInstall()}};
+refreshInstall();
+$("translateStatus").textContent=interfaceStatus(globalThis.Translator);
+$("tutorStatus").textContent=interfaceStatus(globalThis.LanguageModel);
+modelStatus(globalThis.Translator,{sourceLanguage:"en",targetLanguage:"hi"},"English to Hindi sample").then(v=>$("translateStatus").textContent=v);
+modelStatus(globalThis.LanguageModel,{expectedInputs:[{type:"text",languages:["en"]}],expectedOutputs:[{type:"text",languages:["en"]}]},"English tutor sample").then(v=>$("tutorStatus").textContent=v);
+$("voiceStatus").textContent=typeof globalThis.SpeechSynthesisUtterance==="function"&&"speechSynthesis" in globalThis?"Speech interface present · voice availability varies":"Not exposed in this browser";
+$("shareLink").value=PUBLIC_URL;
+$("copyLink").onclick=async()=>{try{await navigator.clipboard.writeText(PUBLIC_URL);$("shareStatus").textContent="Public link copied.";}catch{$("shareLink").focus();$("shareLink").select();$("shareStatus").textContent="Clipboard unavailable. Copy the selected link manually.";}};
+if(typeof navigator.share==="function"){$("shareLinkButton").hidden=false;$("shareLinkButton").onclick=async()=>{try{await navigator.share({title:"VidSense AI",text:"Learn without language barriers.",url:PUBLIC_URL});$("shareStatus").textContent="Share action completed.";}catch(e){$("shareStatus").textContent=e.name==="AbortError"?"Share cancelled.":"Share unavailable. Copy the link instead.";}}}
+registerOffline().then(async reg=>{if(!reg){$("offlineStatus").textContent="Not available here";return;}const update=async()=>{try{const keys=(await caches.keys()).filter(k=>k.startsWith("vidsense-public-"));const cache=keys.length?await caches.open(keys.at(-1)):null;const pages=await Promise.all(["./index.html","./start.html","./reader.html","./watch.html","./study.html","./languages.html"].map(p=>cache?.match(p)));$("offlineStatus").textContent=navigator.serviceWorker.controller&&pages.every(Boolean)?"Core pages cached · online models may need internet":"Preparing cache · keep this page open online";}catch{$("offlineStatus").textContent="Unable to confirm cached pages";}};navigator.serviceWorker.addEventListener("controllerchange",update);await update();navigator.serviceWorker.ready.then(update).catch(()=>{});});

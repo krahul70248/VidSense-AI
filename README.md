@@ -342,3 +342,11 @@ The companion now also includes an optional token-protected AI bridge and
 container deployment file (`Dockerfile.companion`). The same server hosts the
 mobile PWA and uses the original Gemini tutor. See
 [setup and privacy details](companion/README.md#optional-ai-for-extension-and-mobile).
+
+### Read & Learn (universal study mode)
+
+The companion also supports authorized webpage selections, pasted text,
+TXT/Markdown and server-side text-PDF extraction. Learn passage by passage,
+search multilingual text, resize it, listen using available device voices,
+and optionally ask the AI tutor to explain, translate, or check understanding
+in a requested language. See [Read & Learn instructions](companion/README.md#universal-read--learn).

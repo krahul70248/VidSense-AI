@@ -14,11 +14,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test companion/core.test.mjs
+      - run: node --test companion/*.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install playwright imageio-ffmpeg fastapi httpx
+      - run: python -m pip install playwright imageio-ffmpeg fastapi httpx pypdf reportlab
       - run: python -m unittest companion_api_test -v
       - run: python -m playwright install --with-deps chromium
       - name: Test mobile, offline, local video and unpacked extension

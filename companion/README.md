@@ -84,3 +84,28 @@ Deploy the companion API/mobile PWA with `Dockerfile.companion` on a container
 host offering HTTPS. Set the two secrets in the hosting dashboard; do not commit
 them. No public instance/API key is provisioned by this repository. A shared
 token is intended for a private deployment, not a public multi-user service.
+
+## Universal Read & Learn
+
+Open **Read & Learn** from the companion. Load the original networking lesson,
+paste authorized text, select text on a webpage and use the extension capture
+button, or import UTF-8 TXT/Markdown. Browse bounded passages, find exact phrases
+in Unicode scripts, increase text size, and listen using your device's available
+speech synthesis voices. Speech quality and language coverage vary; some voices
+may use an online service.
+
+With a configured private AI server, select any requested output language,
+a learning level, and a mode (simple explanation, translation, analogy,
+technical walkthrough, vocabulary, or teach-back). Only the current passage
+and learner question are sent to Gemini; no browsing history, entire book,
+or hidden page data is sent to the model. AI output can make mistakes and is
+not live web fact-checking. Navigating to another passage hides stale AI answers.
+
+For text-based, authorized PDFs, the optional private server extracts text
+(up to 5 MB, 100 pages). The uploaded PDF is sent to your private server, not
+to Gemini. Password-protected, scanned, DRM-protected or complex-layout PDFs
+are not guaranteed; OCR and native e-reader integration are not implemented.
+The API token is required for extraction, but a Gemini key is not.
+
+Study notes are local to the current reading session; export them before
+loading another document or closing the app.

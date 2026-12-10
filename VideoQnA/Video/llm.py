@@ -1,6 +1,6 @@
 """Grounded Gemini answers using the supported Google Gen AI SDK."""
 import os
-from .embeddings import create_prompt
+
 
 # Offline tests and imports should not need optional runtime packages.
 try:
@@ -16,6 +16,7 @@ def answer_llm(question: str, closest_chunks: list) -> str:
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         raise EnvironmentError("Add GEMINI_API_KEY to VideoQnA/.env to enable AI answers.")
+    from .prompt import create_prompt
     prompt = create_prompt(closest_chunks, question)
     from google import genai
     from google.genai import types

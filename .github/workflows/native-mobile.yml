@@ -1,0 +1,112 @@
+name: Native mobile build and smoke tests
+on:
+  workflow_dispatch:
+  push:
+    paths: ['mobile/**', 'public-web/**', '.github/workflows/native-mobile.yml']
+  pull_request:
+    paths: ['mobile/**', 'public-web/**', '.github/workflows/native-mobile.yml']
+permissions:
+  contents: read
+concurrency:
+  group: native-mobile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build bundled native workspace
+        working-directory: mobile
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          npx cap add android
+          python -m pip install Pillow
+          python scripts/brand.py android
+          test -f android/app/src/main/assets/public/index.html
+      - name: Install Android SDK 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Compile debug APK and unsigned release App Bundle
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug bundleRelease
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/bundle/release/app-release.aab
+          grep -q 'targetSdkVersion = 36' variables.gradle
+      - name: Upload Android builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: vidsense-android-test-build
+          path: |
+            mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash mobile/scripts/smoke-android.sh
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Create native iOS project with CapApp SPM
+        working-directory: mobile
+        run: |
+          xcodebuild -version
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          npx cap add ios --packagemanager SPM
+          python -m pip install Pillow
+          python scripts/brand.py ios
+      - name: Compile iOS simulator build without signing
+        working-directory: mobile
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/build-ios" CODE_SIGNING_ALLOWED=NO build
+          test -d build-ios/Build/Products/Debug-iphonesimulator/App.app
+          test -f build-ios/Build/Products/Debug-iphonesimulator/App.app/PrivacyInfo.xcprivacy
+          ditto -c -k --keepParent build-ios/Build/Products/Debug-iphonesimulator/App.app vidsense-ios-simulator.zip
+      - name: Upload iOS simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: vidsense-ios-simulator
+          path: mobile/vidsense-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Install and launch on iPhone simulator
+        working-directory: mobile
+        run: bash scripts/smoke-ios.sh

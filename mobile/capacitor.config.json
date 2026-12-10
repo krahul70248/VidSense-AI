@@ -1,0 +1,8 @@
+{
+  "appId": "in.vidsense.rahulkumar",
+  "appName": "VidSense AI",
+  "webDir": "www",
+  "server": {"androidScheme": "https"},
+  "ios": {"contentInset": "automatic"},
+  "android": {"allowMixedContent": false}
+}

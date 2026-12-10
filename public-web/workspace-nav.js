@@ -1,14 +1,17 @@
 // Local-only navigation and accessibility preferences. No content or browsing history persisted.
 const pages=new Set(["","index","reader","watch","study","languages","discover","strengths","pathways","ask","start","speak"]);
-function knownPath(url){return pages.has(url.pathname.split("/").pop().replace(/\.html$/,""));}
+function pageKey(url){const key=url.pathname.split("/").pop().replace(/\.html$/,"");return key==="index"?"":key;}
+function knownPath(url){return pages.has(pageKey(url));}
 const nav=document.querySelector("#workspaceNav");
 if(nav){
  const back=nav.querySelector("#workspaceBack"),home=nav.querySelector("#workspaceHome");
- try{const previous=new URL(document.referrer);if(previous.origin===location.origin&&knownPath(previous)&&previous.pathname!==location.pathname){
+ try{const previous=new URL(document.referrer);if(previous.origin===location.origin&&knownPath(previous)&&pageKey(previous)!==pageKey(location)){
   back.href=previous.pathname+previous.search+previous.hash;
-  back.addEventListener("click",event=>{if(history.length>1){event.preventDefault();history.back();}});
+  // Navigate to the known in-workspace page rather than an unrelated history entry.
  }}catch{}
  const pref=nav.querySelector("#workspaceLanguage");
+ const label=pref.parentElement;for(const n of [...label.childNodes])if(n.nodeType===Node.TEXT_NODE&&n.textContent.trim()){const span=document.createElement("span");span.className="workspace-label";span.textContent="Language";label.replaceChild(span,n);}
+ back.hidden=pageKey(location)==="";
  const words={
  "Start / Install":"शुरू करें / इंस्टॉल","VidSense AI home":"मुखपृष्ठ","Language Lab":"भाषा प्रयोगशाला","Knowledge Hub":"ज्ञान केंद्र","Ask freely":"खुलकर पूछें","Read":"पढ़ें","Watch":"वीडियो","Study":"अभ्यास","Languages":"भाषाएँ","Home":"मुखपृष्ठ","Discover":"खोजें","Your potential":"अपनी क्षमता","Path Studio":"अपना रास्ता","Install":"इंस्टॉल करें",
  "Watch Companion":"वीडियो समझें","Read & Learn":"पढ़ें और सीखें","Remember & Apply":"याद करें और प्रयोग करें","1 · Your subtitles":"1 · वीडियो के उपशीर्षक","2 · Viewing position":"2 · वीडियो का समय","3 · Ask about the scene":"3 · दृश्य के बारे में पूछें","Try demo":"नमूना आजमाएँ","Play sample video":"नमूना वीडियो चलाएँ","Resume sample video":"नमूना वीडियो जारी रखें","Open SRT / VTT":"उपशीर्षक फ़ाइल चुनें","Paste subtitles instead":"उपशीर्षक चिपकाएँ","Viewing time (HH:MM:SS)":"वीडियो का समय (HH:MM:SS)","Set time":"समय सेट करें","Play your own local video (optional)":"अपना वीडियो चलाएँ (वैकल्पिक)","Choose an authorized local video":"अनुमति वाला वीडियो चुनें","Follow video clock":"वीडियो के समय से जोड़ें","Question or keyword":"सवाल या शब्द","Find dialogue":"संवाद खोजें","Listen to Hinglish explanation":"हिंग्लिश में सुनें","Read & Learn · books and webpages":"किताबें और वेब पेज पढ़ें","Back to video companion":"वीडियो पर वापस जाएँ",
@@ -21,6 +24,7 @@ if(nav){
  const saved=new WeakMap();
  const elements="button,a,label,summary,h1,h2,h3,option";
  function translate(){
+  const hi=pref.value==="hi";const setText=(el,value)=>{if(el&&el.textContent!==value)el.textContent=value};setText(back,hi?"← वापस":"← Back");setText(home,hi?"⌂ होम":"⌂ Home");setText(nav.querySelector("#workspaceVoice"),hi?"🔊 आवाज़":"🔊 Voice");setText(label.querySelector(".workspace-label"),hi?"भाषा":"Language");
   document.querySelectorAll(elements).forEach(el=>{
    if(nav.contains(el)||el.matches("[data-i18n=read],[data-i18n=watch]")||el.closest("#results,#passage,#answerText,#resources,#topicGrid,#guidance,#relatedLearning"))return;
    for(const n of el.childNodes){if(n.nodeType!==Node.TEXT_NODE)continue;const raw=n.nodeValue,trim=raw.trim();const old=saved.get(n);

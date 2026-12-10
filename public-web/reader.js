@@ -44,3 +44,5 @@ if(!extension&&"serviceWorker" in navigator&&(location.protocol==="https:"||loca
 if(location.hash==="#demo")$("readerDemo").click();
 
 if(location.hash==="#discovery"){try{const raw=sessionStorage.getItem("vidsense.discovery.read");sessionStorage.removeItem("vidsense.discovery.read");if(raw){const {id,lang}=JSON.parse(raw);import("./discovery-core.js").then(({getTopic})=>{const t=getTopic(id);if(t&&["en","hi"].includes(lang)){sourceGeneration++;load(t.lesson[lang],t[lang]);$("readingCard").scrollIntoView({block:"start"});}}).catch(()=>{});}}catch{}}
+
+if(location.hash==="#research"){try{const raw=sessionStorage.getItem("vidsense.research.title");sessionStorage.removeItem("vidsense.research.title");if(raw){const d=JSON.parse(raw);if(typeof d.title==="string"&&typeof d.url==="string"&&d.url.startsWith("https://doi.org/")){sourceGeneration++;load("Paper title only (not full paper): "+d.title+"\n\nOriginal DOI: "+d.url+"\nPublished: "+d.date,"Research metadata");$("readingCard").scrollIntoView({block:"start"});}}}catch{}}

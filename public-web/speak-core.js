@@ -21,3 +21,17 @@ export function compareAttempt(expected,attempt,code){
  const alternatives=[expected];if(code==="hi"&&expected.includes("रहा/रही"))alternatives.push(expected.replace("रहा/रही","रहा"),expected.replace("रहा/रही","रही"));if(code==="pt"&&expected==="Obrigado.")alternatives.push("Obrigada.");return alternatives.some(v=>clean(v)===a)?"match":"different";
 }
 export function validProgress(raw){if(!raw||typeof raw!=="object"||Array.isArray(raw))return {};const out={};for(const [key,values] of Object.entries(raw)){if(!/^[a-z]{2,3}:[A-Za-z0-9-]{2,30}$/.test(key)||!Array.isArray(values))continue;out[key]=[...new Set(values.filter(v=>PHRASES.some(p=>p.id===v)))].slice(0,PHRASES.length);}return out;}
+
+// Browser speech errors are distinct from a learner's performance.
+export function speechErrorMessage(code){
+ const messages={
+  "not-allowed":"Microphone permission was denied. Allow microphone access in browser settings or type instead.",
+  "service-not-allowed":"Speech recognition service is blocked. Try another browser or type instead.",
+  "audio-capture":"No microphone input is available. Connect or select a microphone, or type instead.",
+  "network":"Speech service could not connect. Check your connection or type instead.",
+  "no-speech":"No new speech was detected. Try again or type. Earlier text is unchanged.",
+  "language-not-supported":"Speech recognition does not support this language on this device. Type instead.",
+  "aborted":"Microphone stopped. Try again or type."
+ };
+ return Object.hasOwn(messages,code)?messages[code]:"Microphone or speech service unavailable. Type instead.";
+}

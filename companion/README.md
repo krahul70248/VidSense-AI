@@ -170,3 +170,20 @@ The cloud provider tests are mocked; no paid requests or actual audio are
 made by these tests. Provider documentation:
 https://developers.openai.com/api/docs/guides/realtime-webrtc
 https://developers.openai.com/api/docs/guides/text
+
+
+### No-paid-API local translation
+
+On a trusted computer with Ollama installed, disable Ollama cloud features
+(`OLLAMA_NO_CLOUD=1`), download a suitable local multilingual model (for example
+`ollama pull qwen3:4b`), and run the companion API on that same computer.
+Set `VIDSENSE_LOCAL_MODEL=qwen3:4b`, `VIDSENSE_ALLOW_PAID_AI=0` and a private
+`VIDSENSE_ACCESS_TOKEN`. The OpenAI translation and realtime endpoints are
+disabled by default even if an OpenAI key exists; enabling them requires
+`VIDSENSE_ALLOW_PAID_AI=1`. Do not configure Gemini credentials for a
+no-paid-API installation. Local inference calls loopback Ollama only and
+does not automatically fall back to a paid API. Model files, RAM and electricity
+are required; language quality and availability depend on the chosen model.
+Open the private companion Speak page, check the backend, and translate.
+Browser-native speech remains available where supported; local realtime
+full-duplex voice is not included. This is not a public hosted inference service.

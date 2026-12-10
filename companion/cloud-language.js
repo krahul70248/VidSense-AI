@@ -10,13 +10,13 @@ if(panel && ["http:","https:"].includes(location.protocol)){
   const r=await fetch("/api/cloud/"+path,{method:body===undefined?"GET":"POST",headers:{"Authorization":"Bearer "+t,"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store",redirect:"error",signal});
   const result=await r.json().catch(()=>({}));if(!r.ok)throw Error(result.detail||"Private backend unavailable.");return result;
  }
- $("cloudCheck").onclick=async()=>{try{const r=await request("capabilities");status(r.translation?"Provider credentials configured. Actual model access is checked when used.":"Cloud provider not configured. Free on-device tools remain available.");}catch(e){status(e.message)}};
+ $("cloudCheck").onclick=async()=>{try{const r=await request("capabilities");status(r.local_translation?"Local model selected; no paid provider is needed for translation. Actual model access is checked when used.":r.translation?"Provider credentials configured. Actual model access is checked when used.":"Cloud provider not configured. Free on-device tools remain available.");}catch(e){status(e.message)}};
  $("cloudTranslate").onclick=async()=>{
   controller?.abort();const c=new AbortController();controller=c;
   const raw=$("cloudText").value,source=$("cloudSource").value.trim(),target=$("cloudTarget").value.trim();
-  $("cloudResult").textContent="";$("cloudTranslate").disabled=true;status("Translating with private cloud provider…");
-  const timer=setTimeout(()=>c.abort(),45000);
-  try{const r=await request("translate",{text:raw,source,target},c.signal);if(controller===c){$("cloudResult").textContent=r.text;status(r.kind==="same"?"Same language; source unchanged.":"AI translation ready. Check meaning with a fluent speaker.");}}
+  $("cloudResult").textContent="";$("cloudTranslate").disabled=true;status("Translating with configured private backend…");
+  const timer=setTimeout(()=>c.abort(),125000);
+  try{const r=await request("translate",{text:raw,source,target},c.signal);if(controller===c){$("cloudResult").textContent=r.text;status(r.kind==="same"?"Same language; source unchanged." :r.kind==="local-model"?"Local AI translation ready. Check meaning with a fluent speaker.":"AI translation ready. Check meaning with a fluent speaker.");}}
   catch(e){if(controller===c)status(e.name==="AbortError"?"Translation cancelled or timed out.":e.message);}
   finally{clearTimeout(timer);if(controller===c){controller=null;$("cloudTranslate").disabled=false}}
  };

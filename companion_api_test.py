@@ -86,7 +86,7 @@ class OcrApiTests(unittest.TestCase):
 
 class CloudApiTests(unittest.TestCase):
     def setUp(self):
-        self.env = patch.dict(os.environ, {"VIDSENSE_ACCESS_TOKEN": TOKEN, "OPENAI_API_KEY": "mock-not-a-real-key"})
+        self.env = patch.dict(os.environ, {"VIDSENSE_ACCESS_TOKEN": TOKEN, "OPENAI_API_KEY": "mock-not-a-real-key", "VIDSENSE_ALLOW_PAID_AI": "1", "VIDSENSE_LOCAL_MODEL": ""})
         self.env.start()
         self.addCleanup(self.env.stop)
         self.client = TestClient(app)
@@ -103,6 +103,24 @@ class CloudApiTests(unittest.TestCase):
             same = self.client.post("/api/cloud/translate",
                 headers=self.auth, json={"text":"નમસ્તે","source":"gu","target":"gu"})
             self.assertEqual(same.json(),{"text":"નમસ્તે","kind":"same"})
+
+    def test_free_mode_never_calls_paid_provider(self):
+        with patch.dict(os.environ, {"VIDSENSE_ALLOW_PAID_AI":"0","VIDSENSE_LOCAL_MODEL":"qwen3:4b"}):
+            with patch("companion_ai.local_translate", return_value="नमस्ते") as local, patch("companion_ai.provider_translate") as paid:
+                caps = self.client.get("/api/cloud/capabilities", headers=self.auth).json()
+                self.assertTrue(caps["local_translation"])
+                self.assertFalse(caps["paid_provider"])
+                self.assertFalse(caps["voice"])
+                r = self.client.post("/api/cloud/translate", headers=self.auth, json={"text":"hello","source":"en","target":"hi"})
+                self.assertEqual(r.json(), {"text":"नमस्ते","kind":"local-model"})
+                local.assert_awaited_once()
+                paid.assert_not_called()
+
+    def test_cloud_model_name_not_allowed_in_free_mode(self):
+        with patch.dict(os.environ, {"VIDSENSE_ALLOW_PAID_AI":"0","VIDSENSE_LOCAL_MODEL":"some-model:cloud"}):
+            caps = self.client.get("/api/cloud/capabilities", headers=self.auth).json()
+            self.assertFalse(caps["translation"])
+            self.assertFalse(caps["voice"])
 
     def test_translate_validation_and_provider(self):
         with patch("companion_ai.provider_translate", return_value="નમસ્તે") as call:

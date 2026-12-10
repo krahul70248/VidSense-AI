@@ -19,7 +19,7 @@ with sync_playwright() as p:
             page.goto(BASE+"/ask.html")
             expect(page.locator("#workspaceBack")).to_be_visible()
             page.locator("#workspaceBack").click()
-            expect(page.locator("#workspaceHome")).to_be_visible()
+            expect(page.locator(".global-header .brand")).to_be_visible()
             expect(page.locator("#workspaceBack")).not_to_be_visible()
             assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
             expect(page.get_by_role("link",name="Start here / Install",exact=True)).to_be_visible()

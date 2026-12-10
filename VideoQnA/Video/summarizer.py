@@ -16,16 +16,32 @@ def summarize(text: str, max_summary_length: int = 200, min_summary_length: int 
         raise ValueError("Cannot summarize an empty transcript.")
     tokenizer, model = _get_model_and_tokenizer()
     import torch
-    inputs = tokenizer(text, return_tensors="pt", max_length=900, truncation=True)
-    tokens = inputs["input_ids"].shape[-1]
-    if tokens < 12:
+    # Word counts do not reliably bound model tokens (especially multilingual
+    # text, punctuation and long identifiers). Process every token, not just
+    # the first 900 tokens of each word-based chunk.
+    token_ids = tokenizer.encode(text, add_special_tokens=False, verbose=False)
+    capacity = 900 - tokenizer.num_special_tokens_to_add(pair=False)
+    if not token_ids:
         return text.strip()
-    upper = max(20, min(max_summary_length, max(25, int(tokens * 0.75))))
-    lower = min(min_summary_length, max(5, upper // 2))
-    with torch.inference_mode():
-        summary_ids = model.generate(**inputs, max_length=upper, min_length=lower,
-                                     length_penalty=1.5, num_beams=4, early_stopping=True)
-    return tokenizer.decode(summary_ids[0], skip_special_tokens=True)
+    summaries = []
+    for start in range(0, len(token_ids), capacity):
+        window = token_ids[start:start + capacity]
+        inputs = tokenizer.prepare_for_model(
+            window, add_special_tokens=True, return_tensors="pt",
+            return_attention_mask=True,
+        )
+        tokens = inputs["input_ids"].shape[-1]
+        if tokens < 12:
+            # A short final window still contains evidence; preserve it.
+            summaries.append(text.strip() if start == 0 else tokenizer.decode(window, skip_special_tokens=True))
+            continue
+        upper = max(20, min(max_summary_length, max(25, int(tokens * 0.75))))
+        lower = min(min_summary_length, max(5, upper // 2))
+        with torch.inference_mode():
+            summary_ids = model.generate(**inputs, max_length=upper, min_length=lower,
+                                         length_penalty=1.5, num_beams=4, early_stopping=True)
+        summaries.append(tokenizer.decode(summary_ids[0], skip_special_tokens=True))
+    return "\n\n".join(summaries)
 
 def adaptive_recursive_summarize(text: str, chunk_size: int = 450,
                                  min_words: int = 100, max_words: int = 350) -> str:

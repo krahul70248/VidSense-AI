@@ -21,3 +21,40 @@ export function compareAttempt(expected,attempt,code){
  const alternatives=[expected];if(code==="hi"&&expected.includes("रहा/रही"))alternatives.push(expected.replace("रहा/रही","रहा"),expected.replace("रहा/रही","रही"));if(code==="pt"&&expected==="Obrigado.")alternatives.push("Obrigada.");return alternatives.some(v=>clean(v)===a)?"match":"different";
 }
 export function validProgress(raw){if(!raw||typeof raw!=="object"||Array.isArray(raw))return {};const out={};for(const [key,values] of Object.entries(raw)){if(!/^[a-z]{2,3}:[A-Za-z0-9-]{2,30}$/.test(key)||!Array.isArray(values))continue;out[key]=[...new Set(values.filter(v=>PHRASES.some(p=>p.id===v)))].slice(0,PHRASES.length);}return out;}
+
+// Browser speech errors are distinct from a learner's performance.
+export function speechErrorMessage(code){
+ const messages={
+  "not-allowed":"Microphone permission was denied. Allow microphone access in browser settings or type instead.",
+  "service-not-allowed":"Speech recognition service is blocked. Try another browser or type instead.",
+  "audio-capture":"No microphone input is available. Connect or select a microphone, or type instead.",
+  "network":"Speech service could not connect. Check your connection or type instead.",
+  "no-speech":"No new speech was detected. Try again or type. Earlier text is unchanged.",
+  "language-not-supported":"Speech recognition does not support this language on this device. Type instead.",
+  "aborted":"Microphone stopped. Try again or type."
+ };
+ return Object.hasOwn(messages,code)?messages[code]:"Microphone or speech service unavailable. Type instead.";
+}
+
+// Prefer the requested locale. Wait briefly for browsers that load voices asynchronously.
+export function speechLocale(code){
+ const locales={en:"en-US",hi:"hi-IN",zh:"zh-CN",ru:"ru-RU",es:"es-ES",fr:"fr-FR",de:"de-DE",bn:"bn-IN",ta:"ta-IN",te:"te-IN",kn:"kn-IN",mr:"mr-IN",ja:"ja-JP",ko:"ko-KR",ar:"ar-SA",pt:"pt-BR",id:"id-ID",tr:"tr-TR",gu:"gu-IN",ml:"ml-IN",pa:"pa-IN",ur:"ur-IN",ne:"ne-NP",as:"as-IN",or:"or-IN"};
+ return Object.hasOwn(locales,code)?locales[code]:code;
+}
+export function chooseSpeechVoice(voices,code){
+ const raw=String(code).trim().toLowerCase(), preferred=speechLocale(raw).toLowerCase();
+ const lang=v=>String(v.lang||"").replaceAll("_","-").toLowerCase();
+ return voices.find(v=>lang(v)===preferred)||voices.find(v=>lang(v)===raw)||(!raw.includes("-")?voices.find(v=>lang(v).split("-")[0]===raw):undefined)||null;
+}
+export function waitForSpeechVoice(api,code,timeout=1500){
+ const read=()=>chooseSpeechVoice(api.getVoices(),code);
+ const initial=read();
+ if(initial||api.getVoices().length||!api.addEventListener)return Promise.resolve(initial);
+ return new Promise(resolve=>{
+  let timer;
+  const done=voice=>{clearTimeout(timer);api.removeEventListener("voiceschanged",changed);resolve(voice);};
+  const changed=()=>{const voice=read();if(voice||api.getVoices().length)done(voice)};
+  timer=setTimeout(()=>done(read()),timeout);
+  api.addEventListener("voiceschanged",changed);changed();
+ });
+}

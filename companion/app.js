@@ -1,4 +1,4 @@
-import {DEMO,MAX_BYTES,parse,search,clock,parseClock,readClock} from "./core.js";
+import {DEMO,MAX_BYTES,parse,search,demoGlossaryAvailable,clock,parseClock,readClock} from "./core.js";
 const $=id=>document.getElementById(id);
 const extension=location.protocol==="chrome-extension:" && !!globalThis.chrome?.scripting;
 let cues=[],seconds=0,query="",demo=false,mode="manual",objectURL=null,busy=false,epoch=0,sourceGeneration=0;
@@ -11,6 +11,7 @@ function render(){
   if(aiCutoff!==null && (!Number.isFinite(seconds)||seconds*1000<aiCutoff))clearAI("Viewing point changed; request a new explanation.");
   $("position").textContent=clock(seconds);
   const matches=search(cues,seconds,query);
+  const showDemoAnswer=demoGlossaryAvailable(demo,matches,query);
   $("results").replaceChildren();
   $("demoAnswer").hidden=true;
   if(!cues.length){$("resultStatus").textContent="Load subtitles and choose a viewing position.";return;}
@@ -21,7 +22,7 @@ function render(){
     const text=document.createElement("div");text.textContent=c.text;
     div.append(time,text);$("results").append(div);
   }
-  if(demo && seconds>=40 && /\bforged\b/i.test(query)){
+  if(showDemoAnswer){
     $("demoAnswer").textContent="Hinglish demo: Forged ka matlab hai kisi asli document jaisi nakli copy banana. Yahan delivery receipt nakli banayi gayi thi.";
     $("demoAnswer").hidden=false;
   }
@@ -57,6 +58,7 @@ $("explain").onclick=async()=>{
   const q=$("query").value.trim()||"Briefly recap the recent dialogue.";
   clearAI();query=$("query").value;render();
   const matches=search(cues,seconds,query);
+  const showDemoAnswer=demoGlossaryAvailable(demo,matches,query);
   if(!matches.length){$("aiStatus").textContent="No watched dialogue matches your question.";return;}
   let endpoint;
   try{

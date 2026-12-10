@@ -1,7 +1,22 @@
+# VidSense AI — Multilingual Learning Workspace
 
-# VidSense AI — YouTube Video Summarization & Question Answering
+**Learn from videos, reading material and conversations at your own pace, in your preferred language.**
 
-An AI-powered application that converts YouTube video audio into text, generates concise summaries, and answers questions using Retrieval-Augmented Generation (RAG).
+[Open the live learning workspace](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/) · [Getting started](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/start) · [Contributing](CONTRIBUTING.md) · [Automated checks](https://github.com/krahul70248/Video-Q-A/actions)
+
+Founded and developed by Rahul Kumar. VidSense AI started as a video question-answering pipeline and grew into an evidence-oriented study workspace.
+
+| Learning tool | What it offers |
+| --- | --- |
+| Video Q&A | Transcript-based summaries, semantic retrieval, evidence excerpts and optional Gemini tutoring |
+| Watch Companion | Authorized subtitles and playback-position-aware evidence, without capturing protected streams |
+| Read & Learn | Study authorized text, documents and passages; search, revise and optionally translate |
+| Speaking Classroom | Starter conversations, typed practice and device-dependent speech features |
+| Public learning workspace | Local study tools, research discovery, learning pathways and optional free-quota Cloudflare pilot |
+
+**Privacy by design:** cloud actions require explicit consent for the current text and selected languages; local tools remain available without paid AI. Speech and inference depend on device capabilities and provider availability. Generated output is not guaranteed accurate.
+
+The original Python video pipeline remains available below; the public web app, browser extension and mobile candidate have separate setup and verification paths.
 
 ## 🚀 Features
 

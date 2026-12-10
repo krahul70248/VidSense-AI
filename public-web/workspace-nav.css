@@ -1,6 +1,18 @@
-#workspaceNav{position:sticky;top:0;z-index:50;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px max(8px,env(safe-area-inset-left)) 7px max(8px,env(safe-area-inset-right));background:#101b2b;border-bottom:1px solid #405676;color:#f4f7fb;font:500 14px/1.3 system-ui,sans-serif}
-#workspaceNav a,#workspaceNav button,#workspaceNav select{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:0;padding:6px 10px;margin:0;border:1px solid #536d89;border-radius:8px;background:#24394f;color:#f4f7fb;text-decoration:none;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer}
-#workspaceNav label{display:inline-flex;gap:5px;align-items:center;color:#d4e2f2;margin:0;font-size:12px}
+/* A compact, predictable learning toolbar, independent of page layouts. */
+#workspaceNav{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:#101b2b;border-bottom:1px solid #2d4056;color:#f4f7fb;font:500 14px/1.3 system-ui,sans-serif}
+#workspaceNav a,#workspaceNav button,#workspaceNav select{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 13px;margin:0;border:1px solid #40566d;border-radius:10px;background:#19283b;color:#f4f7fb;text-decoration:none;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#workspaceNav a:hover,#workspaceNav button:hover{background:#243b50;border-color:#70e3bf}
+#workspaceNav #workspaceHome{background:#173c37;border-color:#397c6c;color:#b7f7df}
+#workspaceNav label{display:inline-flex;gap:6px;align-items:center;color:#d4e2f2;margin:0 0 0 auto;font-size:13px}
 #workspaceNav a:focus-visible,#workspaceNav button:focus-visible,#workspaceNav select:focus-visible{outline:3px solid #f5d38a;outline-offset:2px}
-#workspaceHint,#workspaceVoiceStatus{font-size:12px;color:#b4c4d9;flex-basis:100%;margin:0}#workspaceHint:empty,#workspaceVoiceStatus:empty{display:none}
-@media(max-width:380px){#workspaceNav{gap:4px}#workspaceNav a,#workspaceNav button,#workspaceNav select{padding:5px 7px;min-height:38px;font-size:12px}}
+#workspaceHint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#workspaceVoiceStatus{font-size:13px;color:#b4c4d9;flex-basis:100%;margin:0}
+#workspaceVoiceStatus:empty,#workspaceNav [hidden]{display:none!important}
+html{scroll-padding-top:80px}
+@media(max-width:600px){#workspaceNav{gap:6px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));position:sticky}#workspaceNav a,#workspaceNav button,#workspaceNav select{min-height:44px;padding:7px 9px;font-size:13px}#workspaceNav label{gap:0}#workspaceNav .workspace-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}html{scroll-padding-top:74px}}
+@media(max-width:340px){#workspaceNav{gap:4px}#workspaceNav a,#workspaceNav button,#workspaceNav select{padding:6px;min-width:40px;font-size:12px}}
+
+/* Utility controls remain accessible without competing with the main masthead. */
+.global-header + #workspaceNav{background:#111e2d;border-bottom:1px solid #2d4056;padding-block:5px;justify-content:flex-end}
+.global-header + #workspaceNav a,.global-header + #workspaceNav button,.global-header + #workspaceNav select{background:transparent;border-color:#34475c;border-radius:8px}
+.global-header + #workspaceNav #workspaceHome{background:transparent;color:#b7f7df}

@@ -1,13 +1,13 @@
-import {PHRASES,LANGUAGES,phraseAt,readingAid,compareAttempt,validProgress} from "./speak-core.js";
+import {PHRASES,LANGUAGES,phraseAt,readingAid,compareAttempt,validProgress,speechErrorMessage,speechLocale,waitForSpeechVoice} from "./speak-core.js";
 import {deviceTranslate,validCode,pairAvailability} from "./translate-core.js";
 import {registerOffline} from "./offline-register.js";
-const $=id=>document.getElementById(id);let index=0,current="",gen=0,controller=null,recognition=null,utterance=null,voiceTimer=null,micTimer=null;
+const $=id=>document.getElementById(id);let index=0,current="",gen=0,controller=null,recognition=null,utterance=null,voiceTimer=null,micTimer=null,voiceRequest=0;
 let progress={};try{progress=validProgress(JSON.parse(localStorage.getItem("vidsense.speak.progress")||"{}"))}catch{}
 for(const [code,name] of LANGUAGES){$("knownLang").append(new Option(name,code));$("targetLang").append(new Option(name,code));}
 $("targetLang").append(new Option("Other language code / अन्य भाषा","other"));$("knownLang").value="hi";$("targetLang").value="zh";
 const target=()=> $("targetLang").value==="other"?validCode($("customCode").value):$("targetLang").value;
 const pair=()=> $("knownLang").value+":"+target();
-function stopVoice(){if(voiceTimer)clearTimeout(voiceTimer);voiceTimer=null;utterance=null;window.speechSynthesis?.cancel();$("stopPhrase").hidden=true;}
+function stopVoice(){voiceRequest++;if(voiceTimer)clearTimeout(voiceTimer);voiceTimer=null;utterance=null;window.speechSynthesis?.cancel();$("stopPhrase").hidden=true;}
 function stopMic(){if(micTimer)clearTimeout(micTimer);micTimer=null;const old=recognition;recognition=null;try{old?.abort()}catch{}$("mic").disabled=false;$("stopMic").hidden=true;}
 function clear(){gen++;controller?.abort();controller=null;stopMic();stopVoice();$("attempt").value="";$("feedback").textContent="";$("voiceState").textContent="";$("micStatus").textContent="";$("phraseBox").hidden=true;}
 function showProgress(){const complete=progress[pair()]||[];$("progress").textContent=complete.length+" / "+PHRASES.length+" phrases practiced · "+complete.length+" / "+PHRASES.length+" वाक्य";$("markPractice").textContent=complete.includes(PHRASES[index].id)?"✓ Practiced / पूरा":"Mark practiced / अभ्यास पूरा";}
@@ -26,18 +26,22 @@ $("knownLang").onchange=()=>{index=0;display()};$("targetLang").onchange=()=>{in
 $("prevPhrase").onclick=()=>{if(index>0){index--;display()}};$("nextPhrase").onclick=()=>{if(index<PHRASES.length-1){index++;display()}};
 $("showPhrase").onclick=()=>{$("phraseBox").hidden=false};
 $("retry").onclick=()=>{stopMic();stopVoice();$("attempt").value="";$("feedback").textContent="";$("micStatus").textContent="";$("voiceState").textContent="";$("attempt").focus()};
+$("attempt").addEventListener("input",()=>{$("feedback").textContent="";});
 $("checkAttempt").onclick=()=>{const state=compareAttempt(current,$("attempt").value,target());$("phraseBox").hidden=false;$("feedback").textContent=state==="match"?"Your words match the reference! / शब्द मेल खाते हैं। This does not score pronunciation.":state==="empty"?"Type or speak first. / पहले बोलें या लिखें।":"Your words differ from this reference. Compare both and try again. Other valid expressions may exist. / संदर्भ से मिलाएँ और फिर कोशिश करें।\nReference: "+current;};
 $("markPractice").onclick=()=>{if(!current)return;const key=pair(),done=new Set(progress[key]||[]);done.add(PHRASES[index].id);progress[key]=[...done];try{localStorage.setItem("vidsense.speak.progress",JSON.stringify(progress))}catch{}showProgress();};
 $("resetProgress").onclick=()=>{delete progress[pair()];try{localStorage.setItem("vidsense.speak.progress",JSON.stringify(progress))}catch{}showProgress();};
-$("listenPhrase").onclick=()=>{stopVoice();if(!current)return;$("phraseBox").hidden=false;const api=window.speechSynthesis,code=target();
+$("listenPhrase").onclick=async()=>{stopVoice();const request=voiceRequest;if(!current)return;$("phraseBox").hidden=false;const api=window.speechSynthesis,code=target();
  if(!api||!window.SpeechSynthesisUtterance){$("voiceState").textContent="Speech unavailable. Read the phrase or use a different device.";return;}
- const voices=api.getVoices(),voice=voices.find(v=>v.lang.toLowerCase()===code.toLowerCase())||voices.find(v=>v.lang.split("-")[0].toLowerCase()===code.split("-")[0].toLowerCase());if(!voice){$("voiceState").textContent="No matching voice on this device. / इस भाषा की आवाज़ उपलब्ध नहीं।";return;}
+ $("voiceState").textContent="Checking device voices…";let voice;
+ try{voice=await waitForSpeechVoice(api,code);}catch{voice=null;}
+ if(request!==voiceRequest)return;
+ if(!voice){$("voiceState").textContent="No matching voice on this device. Install or enable a voice for this language in your device settings, or continue with text practice. / इस भाषा की आवाज़ उपलब्ध नहीं।";return;}
  const u=new SpeechSynthesisUtterance(current);u.voice=voice;u.lang=voice.lang;u.rate=.8;utterance=u;$("stopPhrase").hidden=false;$("voiceState").textContent="Starting device voice…";
  u.onstart=()=>{if(utterance===u)$("voiceState").textContent="Listen and repeat. / सुनें और दोहराएँ।";};u.onend=()=>{if(utterance===u){stopVoice();$("voiceState").textContent="Speech finished. Check that you heard the sound.";}};u.onerror=()=>{if(utterance===u){stopVoice();$("voiceState").textContent="Voice failed; read the phrase instead.";}};voiceTimer=setTimeout(()=>{if(utterance===u){stopVoice();$("voiceState").textContent="No speech completion detected."; }},15000);try{api.speak(u)}catch{stopVoice();$("voiceState").textContent="Voice unavailable."}
 };
 $("stopPhrase").onclick=()=>{stopVoice();$("voiceState").textContent="Voice stopped."};
 $("mic").onclick=()=>{stopMic();stopVoice();if(!current)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$("micStatus").textContent="Speech recognition is unavailable here. Type the words instead. / लिखकर अभ्यास करें।";return;}
- let r;try{r=new SR();r.lang=target()==="zh"?"zh-CN":target();r.continuous=false;r.interimResults=false;recognition=r;$("mic").disabled=true;$("stopMic").hidden=false;$("micStatus").textContent="Waiting for microphone permission…";r.onstart=()=>{if(recognition===r)$("micStatus").textContent="Listening. Say the phrase.";};r.onresult=e=>{if(recognition!==r)return;const heard=e.results?.[0]?.[0]?.transcript||"";$("attempt").value=heard.slice(0,500);$("micStatus").textContent="Words heard. Review them, then choose Check words.";};r.onerror=()=>{if(recognition===r){stopMic();$("micStatus").textContent="Microphone or speech service unavailable. Type instead.";}};r.onend=()=>{if(recognition===r){stopMic();if(!$("attempt").value)$("micStatus").textContent="No words heard. Try again or type.";}};r.start();micTimer=setTimeout(()=>{if(recognition===r){stopMic();$("micStatus").textContent="Microphone timed out. Try again or type.";}},20000)}catch{stopMic();$("micStatus").textContent="Could not start microphone. Type instead."}
+ let r,heardNew=false;try{r=new SR();r.lang=speechLocale(target());r.continuous=false;r.interimResults=false;recognition=r;$("feedback").textContent="";$("mic").disabled=true;$("stopMic").hidden=false;$("micStatus").textContent="Waiting for microphone permission…";r.onstart=()=>{if(recognition===r)$("micStatus").textContent="Listening. Say the phrase.";};r.onresult=e=>{if(recognition!==r)return;const heard=(e.results?.[0]?.[0]?.transcript||"").trim();if(!heard)return;heardNew=true;$("attempt").value=heard.slice(0,500);$("feedback").textContent="";$("micStatus").textContent="Words heard. Review them, then choose Check words.";};r.onerror=e=>{if(recognition===r){stopMic();$("micStatus").textContent=speechErrorMessage(e.error);}};r.onend=()=>{if(recognition===r){stopMic();if(!heardNew)$("micStatus").textContent="No new words heard. Try again or type. Any earlier text is unchanged.";}};r.start();if(recognition===r)micTimer=setTimeout(()=>{if(recognition===r){stopMic();$("micStatus").textContent="Microphone timed out. Try again or type.";}},20000)}catch{stopMic();$("micStatus").textContent="Could not start microphone. Type instead."}
 };
 $("stopMic").onclick=()=>{stopMic();$("micStatus").textContent="Microphone stopped."};
 $("generate").onclick=async()=>{const code=target(),g=++gen;controller?.abort();const c=new AbortController();controller=c;$("generate").disabled=true;$("lessonStatus").textContent="Checking model…";const timer=setTimeout(()=>c.abort(),30000);

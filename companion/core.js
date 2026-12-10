@@ -50,6 +50,9 @@ export function search(cues, seconds, query="", limit=6) {
   return eligible.map(c=>({c,score:[...words].filter(t=>c.terms.has(t)).length}))
     .filter(x=>x.score).sort((a,b)=>b.score-a.score || b.c.start-a.c.start).slice(0,limit).map(x=>x.c);
 }
+export function demoGlossaryAvailable(isDemo, matches, query) {
+  return isDemo && /\bforged\b/i.test(query) && matches.some(c=>/\bforged\b/i.test(c.text));
+}
 export function clock(seconds) {
   if (!Number.isFinite(seconds) || seconds<0) return "--:--:--";
   const s=Math.floor(seconds);

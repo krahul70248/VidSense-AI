@@ -1,9 +1,9 @@
 name: Watch Companion extension and mobile
 on:
   push:
-    paths: ['companion/**', 'public-web/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_ocr.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
+    paths: ['companion/**', 'public-web/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_ocr.py', 'companion_ai.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
   pull_request:
-    paths: ['companion/**', 'public-web/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_ocr.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
+    paths: ['companion/**', 'public-web/**', '.github/workflows/companion.yml', 'companion_api*.py', 'companion_ocr.py', 'companion_ai.py', 'companion_api_requirements.txt', 'Dockerfile.companion']
 permissions:
   contents: read
 jobs:

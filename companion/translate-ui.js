@@ -1,3 +1,4 @@
+import {waitForSpeechVoice} from "./speak-core.js";
 import {deviceTranslate,findLanguages,codeLabel,pairAvailability} from "./translate-core.js";
 let dataPromise;
 export function getLanguageData(){return dataPromise??=fetch("./languages.json").then(r=>{if(!r.ok)throw Error("Language directory unavailable.");return r.json()});}
@@ -17,11 +18,23 @@ export function mountTranslator(root,{getText,sourceEl}={}){
   q("cancel").onclick=()=>{invalidate();escText(q("status"),"Cancelled. Original text preserved.");};
   q("translate").onclick=async()=>{
     invalidate();let g=generation;const ctrl=new AbortController();controller=ctrl;q("translate").disabled=true;q("cancel").hidden=false;escText(q("status"),"Checking language pair…");
-    try{const result=await deviceTranslate({api:globalThis.Translator,text:q("text").value,source:q("source").value,target:q("target").value,signal:ctrl.signal,onProgress:p=>{if(g===generation)escText(q("status"),"Preparing language model · "+p+"%")}});
+    try{const result=await deviceTranslate({api:globalThis.Translator,text:q("text").value,source:q("source").value,target:q("target").value,signal:ctrl.signal,onProgress:p=>{if(g===generation&&controller===ctrl)escText(q("status"),"Preparing language model · "+p+"%")}});
       if(g!==generation)return;last=result.text;q("result").textContent=last;q("result").hidden=false;q("speak").hidden=false;q("copy").hidden=false;escText(q("status"),result.kind==="same"?"Same source and target language; no translation performed.":"Device translation ready. Verify meaning against the original.");
     }catch(e){if(g===generation)escText(q("status"),e.name==="AbortError"?"Cancelled.":e.message||"Translation unavailable.");}
     finally{if(g===generation){q("translate").disabled=false;q("cancel").hidden=true;controller=null;}}
   };
   q("copy").onclick=async()=>{try{await navigator.clipboard.writeText(last);escText(q("status"),"Copied.");}catch{escText(q("status"),"Clipboard access unavailable. Select the translation manually.")}};
-  q("speak").onclick=()=>{if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){escText(q("status"),"Device speech unavailable.");return;}const lang=q("target").value.toLowerCase();const voices=speechSynthesis.getVoices();const voice=voices.find(v=>v.lang.toLowerCase()===lang)||voices.find(v=>v.lang.toLowerCase().split("-")[0]===lang.split("-")[0]);if(!voice){escText(q("status"),"A matching device voice is unavailable.");return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last);u.voice=voice;u.lang=voice.lang;u.onerror=()=>escText(q("status"),"Voice unavailable.");speechSynthesis.speak(u);};
+  let voiceRequest=0;
+  q("speak").onclick=async()=>{
+   const request=++voiceRequest,g=generation;
+   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){escText(q("status"),"Device speech unavailable.");return;}
+   speechSynthesis.cancel();escText(q("status"),"Checking device voices…");
+   let voice;try{voice=await waitForSpeechVoice(speechSynthesis,q("target").value);}catch{voice=null;}
+   if(g!==generation||request!==voiceRequest)return;
+   if(!voice){escText(q("status"),"A matching device voice is unavailable. Enable a voice for this language in device settings; the translation is still available.");return;}
+   const u=new SpeechSynthesisUtterance(last);u.voice=voice;u.lang=voice.lang;
+   const status=t=>{if(g===generation&&request===voiceRequest)escText(q("status"),t);};
+   u.onstart=()=>status("Playing translation…");u.onend=()=>status("Speech finished. Check that you heard the sound.");u.onerror=()=>status("Voice unavailable.");
+   try{speechSynthesis.speak(u);}catch{status("Voice unavailable.");}
+  };
 }

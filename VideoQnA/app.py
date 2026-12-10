@@ -177,13 +177,17 @@ with left_col:
                 transcript = pasted.strip() if source == "Paste transcript" else prepare_transcript(url_input, st.write)
                 st.session_state.transcript = transcript
 
-                st.write("📝 Summarising transcript…")
-                summary = summarize_url(transcript)
-                st.session_state.summary = summary
-
                 st.write("🔍 Building vector store (ChromaDB)…")
                 db = generate_embeddings(transcript)
                 st.session_state.db = db
+
+                # Summary is optional; failure must not block a student's questions.
+                st.write("📝 Preparing optional summary…")
+                try:
+                    st.session_state.summary = summarize_url(transcript)
+                except Exception:
+                    st.session_state.summary = None
+                    st.warning("Summary unavailable, but Q&A is ready.")
 
                 st.session_state.processed = True
                 status.update(label="✅ Ready to chat!", state="complete")
@@ -226,7 +230,7 @@ with right_col:
     language = st.selectbox("Explanation language", LANGUAGES)
     level = st.selectbox("Your knowledge level", LEVELS)
     mode = st.selectbox("Learning mode", list(MODES))
-    st.caption("Answers use selected transcript excerpts, not necessarily the entire video. Examples may be illustrative; verify important claims. Whisper translates speech to English before retrieval; choose your preferred answer language here.")
+    st.caption("Answers use selected transcript excerpts, not necessarily the entire video. Examples may be illustrative; verify important claims. Whisper preserves the spoken language; choose your preferred answer language here.")
     # Chat history display
     chat_container = st.container()
     with chat_container:

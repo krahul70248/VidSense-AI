@@ -43,7 +43,7 @@ flowchart TD
 | OpenAI Whisper | Speech-to-text transcription |
 | BART | Text summarization |
 | Hugging Face | Text embeddings |
-| all-MiniLM-L6-v2 | Sentence embedding model |
+| paraphrase-multilingual-MiniLM-L12-v2 | Sentence embedding model |
 | LangChain | RAG pipeline |
 | ChromaDB | Vector database and semantic search |
 | Gemini 2.5 Pro | Answer generation |
@@ -163,7 +163,7 @@ The transcript is divided into smaller overlapping chunks to preserve context an
 
 ### 5. Embedding Generation
 
-The `sentence-transformers/all-MiniLM-L6-v2` model converts text chunks into 384-dimensional numerical vectors.
+The `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` model converts text chunks into 384-dimensional numerical vectors.
 
 ### 6. Vector Storage and Retrieval
 
@@ -258,3 +258,27 @@ python -m compileall -q Video app.py main.py
 ```
 
 These tests use mocked dependencies and do not certify live YouTube downloads, model inference or Gemini responses.
+
+## Student learning workspace
+
+Open the Streamlit UI using `cd VideoQnA && streamlit run app.py`. Paste an authorized YouTube link or lecture transcript. Choose a preferred explanation language (including Hindi and Roman-script Hinglish), your knowledge level, and one of seven learning modes:
+
+- Ask a question
+- Explain from basics
+- Deep technical dive
+- Revision notes
+- Practice quiz (answers initially withheld by instruction)
+- Check my answer (paste the question and your attempt)
+- Interview preparation
+
+For example, after processing a neural networks lecture, select Hinglish, Beginner, Explain from basics and enter "Backpropagation". For a deeper explanation, change the level to Advanced and select Deep technical dive. Download the study session with its retrieved excerpts as Markdown.
+
+The multilingual embedding model supports cross-language retrieval; the response language is a Gemini instruction rather than a guaranteed translation. The original audio is translated into English by Whisper, and the BART summary remains English. Study responses are based on selected excerpts, not guaranteed comprehensive coverage. Verify important explanations and quiz feedback against the source.
+
+CLI example:
+
+```bash
+python main.py --url "https://www.youtube.com/watch?v=VIDEO_ID" --question "Explain gradient descent" --language Hinglish --level Beginner --mode "Explain from basics"
+```
+
+Offline unit tests verify study preferences, quiz instructions, export evidence and existing safety regressions. Live model quality and actual multilingual answers require separate inference testing with configured credentials.

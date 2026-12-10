@@ -7,6 +7,7 @@ Run with:
 
 import streamlit as st
 from Video.pipeline import prepare_transcript
+from Video.study import LANGUAGES, LEVELS, MODES, tutoring_request, study_export
 from Video.summarizer import summarize_url
 from Video.embeddings import generate_embeddings, closest
 from Video.llm import answer_llm
@@ -133,7 +134,7 @@ for key, default in {
 # ─── Header ──────────────────────────────────────────────────────────────────
 st.markdown('<div class="hero-title">🎬 VidSense AI</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">Drop a YouTube URL · Get a summary · Ask anything about the video</div>',
+    '<div class="hero-sub">Learn from video in your language · Understand · Practice · Revise</div>',
     unsafe_allow_html=True,
 )
 
@@ -147,18 +148,23 @@ with left_col:
     st.markdown('<div class="glass-card">', unsafe_allow_html=True)
     st.markdown("### 🔗 YouTube Video")
 
+    source = st.radio("Learning source", ["YouTube video", "Paste transcript"], horizontal=True)
     url_input = st.text_input(
         "Paste a YouTube URL",
         placeholder="https://www.youtube.com/watch?v=...",
         key="url_input_field",
         label_visibility="collapsed",
-    )
+    ) if source == "YouTube video" else ""
+    pasted = st.text_area("Paste lecture transcript", max_chars=200000) if source == "Paste transcript" else ""
 
     process_btn = st.button("⚡ Process Video", use_container_width=True)
     st.markdown("</div>", unsafe_allow_html=True)
 
+    if process_btn and not (url_input.strip() or pasted.strip()):
+        st.warning("Enter a video URL or paste a transcript first.")
+
     # ── Process pipeline ──────────────────────────────────────────────────────
-    if process_btn and url_input:
+    if process_btn and (url_input.strip() or pasted.strip()):
         st.session_state.video_url = url_input
         st.session_state.processed = False
         st.session_state.chat_history = []
@@ -168,7 +174,7 @@ with left_col:
 
         try:
             with st.status("Processing your video…", expanded=True) as status:
-                transcript = prepare_transcript(url_input, st.write)
+                transcript = pasted.strip() if source == "Paste transcript" else prepare_transcript(url_input, st.write)
                 st.session_state.transcript = transcript
 
                 st.write("📝 Summarising transcript…")
@@ -217,6 +223,10 @@ with right_col:
 
     st.markdown(f'### 💬 Ask Questions {badge}', unsafe_allow_html=True)
 
+    language = st.selectbox("Explanation language", LANGUAGES)
+    level = st.selectbox("Your knowledge level", LEVELS)
+    mode = st.selectbox("Learning mode", list(MODES))
+    st.caption("Answers use selected transcript excerpts, not necessarily the entire video. Examples may be illustrative; verify important claims. Whisper translates speech to English before retrieval; choose your preferred answer language here.")
     # Chat history display
     chat_container = st.container()
     with chat_container:
@@ -228,6 +238,9 @@ with right_col:
                         for index, excerpt in enumerate(msg["evidence"], 1):
                             st.text(f"[Excerpt {index}] {excerpt}")
 
+    if st.session_state.chat_history:
+        st.download_button("Download study session", study_export(st.session_state.chat_history), "study-notes.md")
+
     # Input area pinned to bottom of column
     st.markdown("---")
     with st.form(key="chat_form", clear_on_submit=True):
@@ -235,26 +248,29 @@ with right_col:
         with q_col:
             user_question = st.text_input(
                 "Ask a question",
-                placeholder="What does the speaker say about…?",
+                placeholder="Topic, question, or question + your attempted answer",
                 label_visibility="collapsed",
                 key="question_input",
             )
         with btn_col:
             send_btn = st.form_submit_button("Send")
 
-    if send_btn and user_question:
+    if send_btn:
         if not st.session_state.processed:
             st.warning("⚠️ Please process a video first!")
         else:
             try:
                 with st.spinner("Thinking…"):
-                    chunks = closest(user_question, st.session_state.db)
-                    answer = answer_llm(user_question, chunks)
+                    request = tutoring_request(user_question, language, level, mode)
+                    chunks = closest(user_question.strip() or "main concepts and key takeaways", st.session_state.db, k=6)
+                    answer = answer_llm(request, chunks)
                 st.session_state.chat_history.extend([
-                    {"role": "user", "text": user_question},
+                    {"role": "user", "text": f"{mode} · {language} · {level}: {user_question or chr(8212)}"},
                     {"role": "bot", "text": answer, "evidence": [doc.page_content for doc in chunks]},
                 ])
                 st.rerun()
+            except ValueError as exc:
+                st.warning(str(exc))
             except Exception:
                 st.error("Could not answer right now. Check your Gemini configuration and try again.")
 

@@ -14,15 +14,16 @@ Pipeline:
 
 import argparse
 from Video.pipeline import prepare_transcript
+from Video.study import LANGUAGES, LEVELS, MODES, tutoring_request
 from Video.summarizer import summarize_url
 from Video.embeddings import generate_embeddings, closest
 from Video.llm import answer_llm
 
 
-def qna(question: str, db) -> str:
+def qna(question: str, db, language="English", level="Beginner", mode="Ask a question") -> str:
     """Retrieve relevant chunks and answer a question using Gemini."""
     chunks = closest(question, db)
-    return answer_llm(question, chunks)
+    return answer_llm(tutoring_request(question, language, level, mode), chunks)
 
 
 def main():
@@ -30,6 +31,9 @@ def main():
     parser.add_argument("--url", required=True, help="YouTube video URL")
     parser.add_argument("--question", default=None, help="Question to ask about the video")
     parser.add_argument("--summarize", action="store_true", help="Print a summary of the video")
+    parser.add_argument("--language", choices=LANGUAGES, default="English")
+    parser.add_argument("--level", choices=LEVELS, default="Beginner")
+    parser.add_argument("--mode", choices=MODES, default="Ask a question")
     args = parser.parse_args()
 
     transcript = prepare_transcript(args.url, print)
@@ -44,7 +48,7 @@ def main():
     if args.question:
         print(f"\n❓ Question: {args.question}\n")
         print("💬 Answer:\n")
-        print(qna(args.question, db))
+        print(qna(args.question, db, args.language, args.level, args.mode))
     else:
         # Interactive Q&A loop
         print("\n💬 Interactive Q&A mode (type 'exit' to quit)\n")
@@ -53,7 +57,7 @@ def main():
             if question.lower() in ("exit", "quit", "q"):
                 break
             if question:
-                print("Bot:", qna(question, db), "\n")
+                print("Bot:", qna(question, db, args.language, args.level, args.mode), "\n")
 
 
 if __name__ == "__main__":

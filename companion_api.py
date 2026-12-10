@@ -15,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from VideoQnA.Video.llm import answer_llm
 from VideoQnA.Video.watch import Cue
 from VideoQnA.Video.local_search import Excerpt
+from companion_ocr import ocr_pages
 
 app = FastAPI(title="VidSense Companion", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"chrome-extension://[a-p]{32}",
@@ -110,17 +111,21 @@ async def read(request: Request):
     )
     return await invoke_ai(instruction, [Excerpt(data.text)])
 
-def extract_pdf(raw):
+def extract_pdf(raw, ocr_language=""):
     from pypdf import PdfReader
     reader = PdfReader(io.BytesIO(raw))
     if reader.is_encrypted:
         raise ValueError("Encrypted PDF is not supported.")
     if len(reader.pages) > 100:
         raise ValueError("PDF must have at most 100 pages.")
+    pages = {number: (page.extract_text() or "").strip()
+             for number, page in enumerate(reader.pages, 1)}
+    missing = [number for number, text in pages.items() if not text]
+    if missing and ocr_language:
+        pages.update(ocr_pages(raw, missing, ocr_language))
     sections = []
     size = 0
-    for number, page in enumerate(reader.pages, 1):
-        text = (page.extract_text() or "").strip()
+    for number, text in pages.items():
         if text:
             section = f"Page {number}\n{text}"
             size += len(section.encode("utf-8"))
@@ -129,6 +134,9 @@ def extract_pdf(raw):
             sections.append(section)
     if not sections:
         raise ValueError("No readable text; scanned PDFs require OCR.")
+    unreadable = [str(number) for number, text in pages.items() if not text]
+    if unreadable:
+        sections.append("Extraction notice: no readable text on pages " + ", ".join(unreadable) + ". Check original or enable OCR.")
     return "\n\n".join(sections)
 
 @app.post("/api/pdf")
@@ -143,7 +151,7 @@ async def pdf(request: Request):
         raise HTTPException(429, "Server busy.")
     try:
         async with slots:
-            text = await run_in_threadpool(extract_pdf, raw)
+            text = await run_in_threadpool(extract_pdf, raw, request.query_params.get("ocr", ""))
         return {"text": text}
     except ValueError as error:
         raise HTTPException(422, str(error)) from None

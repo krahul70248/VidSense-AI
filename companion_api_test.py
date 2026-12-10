@@ -57,3 +57,24 @@ class ReaderApiTests(unittest.TestCase):
         self.assertEqual(response.status_code,200)
         self.assertIn("TCP retransmits lost bytes.",response.json()["text"])
         self.assertEqual(self.client.post("/api/pdf",content=b"bad",headers={"Authorization":"Bearer "+TOKEN,"Content-Type":"application/pdf"}).status_code,422)
+
+class OcrApiTests(unittest.TestCase):
+    setUp = ApiTests.setUp
+    def test_real_scanned_pdf(self):
+        import shutil
+        if not shutil.which("tesseract") or not shutil.which("pdftoppm"):
+            self.skipTest("OCR binaries unavailable")
+        from io import BytesIO
+        from PIL import Image, ImageDraw, ImageFont
+        from reportlab.pdfgen import canvas
+        from reportlab.lib.utils import ImageReader
+        image = Image.new("RGB", (1000, 300), "white")
+        font = ImageFont.truetype("DejaVuSans.ttf", 40)
+        ImageDraw.Draw(image).text((40,80), "Reliable learning starts here.", font=font, fill="black")
+        buf=BytesIO(); pdf=canvas.Canvas(buf,pagesize=(1000,300))
+        pdf.drawImage(ImageReader(image),0,0,width=1000,height=300);pdf.save()
+        headers={"Authorization":"Bearer "+TOKEN,"Content-Type":"application/pdf"}
+        self.assertEqual(self.client.post("/api/pdf",content=buf.getvalue(),headers=headers).status_code,422)
+        r=self.client.post("/api/pdf?ocr=eng",content=buf.getvalue(),headers=headers)
+        self.assertEqual(r.status_code,200,r.text)
+        self.assertIn("Reliable learning",r.json()["text"])

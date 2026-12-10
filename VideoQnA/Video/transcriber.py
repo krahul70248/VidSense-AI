@@ -1,24 +1,17 @@
-"""
-transcriber.py
-Converts audio to text using OpenAI Whisper (medium model).
-Translates to English automatically via the 'translate' task.
-"""
+"""Speech-to-text using Whisper, preserving the language actually spoken."""
+from functools import lru_cache
+import os
 
-import whisper
-
-# Loaded once at import time to avoid reloading on every call
-_model = None
-
-
+@lru_cache(maxsize=1)
 def _get_model():
-    global _model
-    if _model is None:
-        _model = whisper.load_model("medium")
-    return _model
-
+    import whisper
+    return whisper.load_model(os.getenv("WHISPER_MODEL", "base"))
 
 def speech_to_text(audio_file: str) -> str:
-    """Transcribe (and translate to English) an audio file using Whisper."""
+    """Transcribe speech in its original language; never silently translate."""
     model = _get_model()
-    result = model.transcribe(audio_file, task="translate")
-    return result["text"]
+    result = model.transcribe(audio_file, task="transcribe", fp16=False)
+    text = result.get("text", "")
+    if not isinstance(text, str):
+        raise ValueError("Whisper returned invalid transcript text.")
+    return text.strip()

@@ -1,6 +1,6 @@
 """Real browser test of the public onboarding, device guides and offline shell."""
 from playwright.sync_api import sync_playwright, expect
-import os
+import os, re
 
 BASE = "http://localhost:8766"
 PUBLIC = "https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/"
@@ -16,7 +16,11 @@ with sync_playwright() as p:
             page=context.new_page()
             errors=[]
             page.on("pageerror",lambda err:errors.append(str(err)))
-            page.goto(BASE)
+            page.goto(BASE+"/ask.html")
+            expect(page.locator("#workspaceBack")).to_be_visible()
+            page.locator("#workspaceBack").click()
+            expect(page.locator("#workspaceHome")).to_be_visible()
+            expect(page.get_by_role("link",name="Start here / Install",exact=True)).to_be_visible()
             page.get_by_role("link",name="Start here / Install",exact=True).click()
             expect(page.get_by_role("button",name=device,exact=True)).to_have_attribute("aria-pressed","true")
             expect(page.get_by_role("heading",name=heading,exact=True)).to_be_visible()
@@ -30,10 +34,18 @@ with sync_playwright() as p:
             page.get_by_role("link",name="Open reader demo",exact=True).click()
             page.get_by_role("button",name="Open sample book chapter").click()
             expect(page.locator("#passage")).to_contain_text("TCP")
+            page.locator("#workspaceLanguage").select_option("hi")
+            expect(page.get_by_role("button",name="पाठ सुनें",exact=True)).to_be_visible()
+            expect(page.get_by_role("button",name="बिना AI के अभ्यास करें",exact=True)).to_be_visible()
+            page.locator("#workspaceLanguage").select_option("en")
+            page.get_by_role("button",name="Practice without AI",exact=True).click()
+            expect(page.locator('[data-t="fallback"]')).to_contain_text("Local practice · not an AI answer")
+            expect(page.locator('[data-t="fallback"]')).to_contain_text("TCP")
             page.get_by_role("button",name="Next",exact=True).click()
+            expect(page.locator('[data-t="fallback"]')).not_to_be_visible()
             expect(page.locator("#passage")).to_contain_text("page 7")
             page.get_by_role("button",name="Make a study card").click()
-            expect(page.locator("#ref")).to_contain_text("page 7")
+            expect(page.locator("#ref")).to_have_value(re.compile("page 7"))
             expect(page.get_by_role("link",name="Return to reading")).to_be_visible()
             page.get_by_role("link",name="Return to reading").click()
             expect(page.get_by_role("heading",name="Read & Learn")).to_be_visible()

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {DEMO,parse,search,clock,parseClock,readClock} from "./core.js";
+import {DEMO,parse,search,demoGlossaryAvailable,clock,parseClock,readClock} from "./core.js";
 test("past cue visibility and rewind",()=>{
   const cues=parse(DEMO);
   assert.equal(search(cues,45,"forged").length,2);
@@ -28,4 +28,13 @@ test("clock only, refuses multiple and missing video",()=>{
   assert.equal(readClock(),null);
   globalThis.document.querySelectorAll=()=>[];
   assert.equal(readClock(),null);
+});
+
+test("demo glossary follows completed watched cues and rewind",()=>{
+  const cues=parse(DEMO);
+  for(const seconds of [15,24.9,30,15]) {
+    assert.equal(demoGlossaryAvailable(true,search(cues,seconds,"forged"),"forged"),seconds===30);
+  }
+  assert.equal(demoGlossaryAvailable(false,search(cues,30,"forged"),"forged"),false);
+  assert.equal(demoGlossaryAvailable(true,search(cues,30,"clock tower"),"clock tower"),false);
 });

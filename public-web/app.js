@@ -1,4 +1,4 @@
-import {DEMO,MAX_BYTES,parse,search,clock,parseClock,readClock} from "./core.js";
+import {DEMO,MAX_BYTES,parse,search,demoGlossaryAvailable,clock,parseClock,readClock} from "./core.js";
 const $=id=>document.getElementById(id);
 const extension=location.protocol==="chrome-extension:" && !!globalThis.chrome?.scripting;
 let cues=[],seconds=0,query="",demo=false,mode="manual",objectURL=null,busy=false,epoch=0,sourceGeneration=0;
@@ -13,10 +13,11 @@ function render(){
   $("position").textContent=clock(seconds);
   if(mode==="local"&&Number.isFinite(seconds)&&document.activeElement!==$("manual"))$("manual").value=clock(seconds);
   const matches=search(cues,seconds,query);
-  const key=JSON.stringify([demo,mode,!!video.error,Number.isFinite(seconds),!!cues.length,query,demo&&seconds>=40,matches.map(c=>[c.start,c.end,c.text])]);
+  const showDemoAnswer=demoGlossaryAvailable(demo,matches,query);
+  const key=JSON.stringify([demo,mode,!!video.error,Number.isFinite(seconds),!!cues.length,query,showDemoAnswer,matches.map(c=>[c.start,c.end,c.text])]);
   if(key===renderedKey)return;renderedKey=key;
   $("results").replaceChildren();
-  if(!$("demoAnswer").hidden&&!(demo&&seconds>=40&&/\bforged\b/i.test(query))){window.speechSynthesis?.cancel();if($("demoVoiceStatus"))$("demoVoiceStatus").textContent="";}
+  if(!$("demoAnswer").hidden&&!(showDemoAnswer)){window.speechSynthesis?.cancel();if($("demoVoiceStatus"))$("demoVoiceStatus").textContent="";}
   $("demoAnswer").hidden=true; if($("speakDemo"))$("speakDemo").hidden=true;
   if(!cues.length){$("resultStatus").textContent="Load subtitles and choose a viewing position.";return;}
   $("resultStatus").textContent=!Number.isFinite(seconds)?(mode==="local"&&!video.error?"Waiting for video position…":"Sync unavailable. Set a manual time."):matches.length?matches.length+" matching watched dialogue cue(s).":"No matching dialogue before your viewing point.";
@@ -26,7 +27,7 @@ function render(){
     const text=document.createElement("div");text.textContent=c.text;
     div.append(time,text);$("results").append(div);
   }
-  if(demo && seconds>=40 && /\bforged\b/i.test(query)){
+  if(showDemoAnswer){
     $("demoAnswer").textContent="Hinglish demo: Forged ka matlab hai kisi asli document jaisi nakli copy banana. Yahan delivery receipt nakli banayi gayi thi.";
     $("demoAnswer").hidden=false; if($("speakDemo"))$("speakDemo").hidden=false;
   }
@@ -62,6 +63,7 @@ $("explain").onclick=async()=>{
   const q=$("query").value.trim()||"Briefly recap the recent dialogue.";
   clearAI();query=$("query").value;render();
   const matches=search(cues,seconds,query);
+  const showDemoAnswer=demoGlossaryAvailable(demo,matches,query);
   if(!matches.length){$("aiStatus").textContent="No watched dialogue matches your question.";return;}
   let endpoint;
   try{

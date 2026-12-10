@@ -1,8 +1,14 @@
 """Grounded Gemini answers using the supported Google Gen AI SDK."""
 import os
-from dotenv import load_dotenv
 from .embeddings import create_prompt
-load_dotenv()
+
+# Offline tests and imports should not need optional runtime packages.
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = None
+if load_dotenv is not None:
+    load_dotenv()
 
 def answer_llm(question: str, closest_chunks: list) -> str:
     if not closest_chunks:

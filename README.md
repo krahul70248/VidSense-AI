@@ -386,3 +386,11 @@ App Store listing, or account for its local tools. Offline pages are cached afte
 the first successful online load; AI models, device voices and remote APIs may
 still need connectivity. Desktop extension compatibility with protected OTT
 players is not guaranteed. The extension is not a Chrome Web Store release.
+
+## Native Android and iOS release candidate
+
+The [mobile build guide](mobile/README.md) contains the reproducible Capacitor
+native edition, native backup sharing, optional user-configured HTTPS private
+AI, Android API 36 and iOS simulator CI build paths. The artifacts are test
+builds, not signed store releases. Physical device tests and owner-managed
+store enrollment, signing and review are separate release gates.

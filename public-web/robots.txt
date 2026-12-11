@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vidsense-ai.krahul70248.workers.dev/sitemap.xml

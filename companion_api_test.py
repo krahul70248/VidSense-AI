@@ -21,6 +21,19 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/explain",json=PAYLOAD).status_code,401)
         data={**PAYLOAD,"cutoff":1000}
         self.assertEqual(self.client.post("/api/explain",json=data,headers={"Authorization":"Bearer "+TOKEN}).status_code,422)
+    def test_blank_question_or_evidence_rejected_before_ai(self):
+        cases = [
+            {**PAYLOAD, "question": " \t\n"},
+            {**PAYLOAD, "cues": [{**PAYLOAD["cues"][0], "text": " \t"}]},
+            {**PAYLOAD, "cues": [PAYLOAD["cues"][0], {"start": 26000, "end": 27000, "text": "\n"}]},
+        ]
+        with patch("companion_api.answer_llm") as call:
+            for data in cases:
+                with self.subTest(data=data):
+                    response = self.client.post("/api/explain", json=data, headers={"Authorization": "Bearer " + TOKEN})
+                    self.assertEqual(response.status_code, 422)
+            call.assert_not_called()
+            self.assertEqual(len(requests), 0)
     def test_prompt_and_failure(self):
         with patch("companion_api.answer_llm",return_value="Nakli receipt") as call:
             response=self.client.post("/api/explain",json=PAYLOAD,headers={"Authorization":"Bearer "+TOKEN})

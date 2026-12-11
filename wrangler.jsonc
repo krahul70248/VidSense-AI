@@ -4,7 +4,8 @@
   "workers_dev": true,
   "assets": {
     "directory": "./public-web",
-    "html_handling": "none",
+    "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
-  }
+  },
+  "preview_urls": false
 }

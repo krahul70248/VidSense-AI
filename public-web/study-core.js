@@ -13,6 +13,19 @@ export function dueCards(cards,now=Date.now()){return cards.filter(c=>c.due<=now
 export function grade(c,remembered,now=Date.now()){
  const level=remembered?Math.min(5,c.level+1):0;
  const delay=remembered?[0,1,3,7,14,30][level]*DAY:10*60*1000;
- return {...c,level,due:now+delay,reviews:c.reviews+1};
+ return {...c,level,due:now+delay,reviews:Math.min(Number.MAX_SAFE_INTEGER,c.reviews+1)};
 }
-export function validCards(raw){if(!Array.isArray(raw)||raw.length>500)return [];return raw.filter(c=>c&&typeof c.id==="string"&&typeof c.question==="string"&&c.question.length<=2000&&typeof c.answer==="string"&&c.answer.length<=8000&&typeof c.source==="string"&&c.source.length<=8000&&Number.isFinite(c.due)&&Number.isInteger(c.level)&&c.level>=0&&c.level<=5&&Number.isInteger(c.reviews)&&c.reviews>=0);}
+export function validCards(raw){
+ if(!Array.isArray(raw)||raw.length>500)return [];
+ const seen=new Set();
+ return raw.filter(c=>{
+  if(!c||typeof c.id!=="string"||!c.id.trim()||seen.has(c.id)||
+     typeof c.question!=="string"||!c.question.trim()||c.question.length>2000||
+     typeof c.answer!=="string"||!c.answer.trim()||c.answer.length>8000||
+     typeof c.source!=="string"||c.source.length>8000||
+     !Number.isSafeInteger(c.due)||Math.abs(c.due)>8.64e15||
+     !Number.isInteger(c.level)||c.level<0||c.level>5||
+     !Number.isSafeInteger(c.reviews)||c.reviews<0)return false;
+  seen.add(c.id);return true;
+ });
+}

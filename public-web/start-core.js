@@ -1,3 +1,4 @@
+import {boundedAvailability} from "./translate-core.js";
 export const PUBLIC_URL="https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/";
 export function deviceType({userAgent="",platform="",maxTouchPoints=0}={}){
  if(/android/i.test(userAgent)||/android/i.test(platform))return "android";
@@ -9,7 +10,7 @@ export function isStandalone({matchMedia,standalone}={}){
 }
 export function interfaceStatus(value){return typeof value?.create==="function"&&typeof value?.availability==="function"?"Interface present · check supported model in the tool":"Not exposed in this browser"}
 
-export async function modelStatus(api,options,label){
+export async function modelStatus(api,options,label,timeoutMs=5000){
  if(typeof api?.create!=="function"||typeof api?.availability!=="function")return "Not exposed in this browser";
- try{const a=await api.availability(options);return ({available:"Model available",downloadable:"Model download needed",downloading:"Model downloading",unavailable:"Model unavailable on this device"}[a]||"Availability uncertain")+" · "+label;}catch{return "Could not verify model · "+label}
+ try{const a=await boundedAvailability(api,options,{timeoutMs});return ({available:"Model available",downloadable:"Model download needed",downloading:"Model downloading",unavailable:"Model unavailable on this device"}[a]||"Availability uncertain")+" · "+label;}catch{return "Could not verify model · "+label}
 }

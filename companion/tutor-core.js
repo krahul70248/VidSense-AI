@@ -1,12 +1,14 @@
+import {boundedAvailability} from "./translate-core.js";
 export const TUTOR_LANGUAGES=["en","es","ja","de","fr"];
 export const MODES=["Explain simply","Use a real-world analogy","Technical walkthrough","Check my understanding","Make a recall question"];
-export async function tutor({api,source,question,mode="Explain simply",language="en",signal,onProgress=()=>{}}){
+export async function tutor({api,source,question,mode="Explain simply",language="en",signal,onProgress=()=>{},availabilityTimeoutMs=5000}){
+ if(signal?.aborted)throw new DOMException("Cancelled","AbortError");
  source=source.trim();question=question.trim();
  if(!source||Array.from(source).length>4000||question.length>2000)throw Error("Load a source (up to 4,000 characters) and a short question.");
  if(!TUTOR_LANGUAGES.includes(language)||!MODES.includes(mode))throw Error("Invalid tutor settings.");
- if(!api||typeof api.create!=="function")throw Error("Device AI tutor is not available in this browser. Use local study mode or the private server edition.");
+ if(!api||typeof api.create!=="function"||typeof api.availability!=="function")throw Error("Device AI tutor is not available in this browser. Use local study mode or the private server edition.");
  const opts={expectedInputs:[{type:"text",languages:[language]}],expectedOutputs:[{type:"text",languages:[language]}]};
- if(await api.availability(opts)==="unavailable")throw Error("Your device or selected language is not supported by the built-in AI model.");
+ if(await boundedAvailability(api,opts,{signal,timeoutMs:availabilityTimeoutMs})==="unavailable")throw Error("Your device or selected language is not supported by the built-in AI model.");
  if(signal?.aborted)throw new DOMException("Cancelled","AbortError");
  let session;
  try{

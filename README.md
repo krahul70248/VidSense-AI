@@ -8,7 +8,7 @@
 
 VidSense AI is a privacy-first learning workspace built by Rahul Kumar. It brings together reading, video dialogue, language learning, speaking practice, memory and knowledge discovery in one place. What started as a YouTube transcription and Q&A pipeline has grown into a broader learning platform for the web, desktop browsers and mobile devices.
 
-[**Open the live learning workspace**](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/) · [Start / Install](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/start.html) · [Contribute](CONTRIBUTING.md)
+[**Open the live learning workspace**](https://vidsense-ai.krahul70248.workers.dev/) · [Start / Install](https://vidsense-ai.krahul70248.workers.dev/start.html) · [Contribute](CONTRIBUTING.md)
 
 ## Explore the platform
 
@@ -16,17 +16,17 @@ The public workspace is free to try with local learning tools. No account is req
 
 | Module | What you can do |
 | --- | --- |
-| [Read & Learn](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/reader.html) | Import text or Markdown, explore passages, search, listen aloud and create recall cards. |
-| [Watch Companion](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/watch.html) | Study authorized subtitles alongside a video, search watched dialogue and avoid future subtitle cues. |
-| [Language Lab](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/languages.html) | Explore India's 22 Scheduled Languages and the world-language directory; translate using supported device/browser models. |
-| [Speaking Classroom](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/speak.html) | Practice phrases and conversations with available speech and listening capabilities. |
-| [Remember & Apply](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/study.html) | Save learning cards, practice retrieval and revisit material with spaced review. |
-| [Knowledge Hub](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/discover.html) | Explore learning topics, exercises, trusted resources and research discovery. |
-| [Discover Your Potential](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/strengths.html) | Try activities, reflect on interests and keep a personal discovery journal. |
-| [Path Studio](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/pathways.html) | Explore possible learning paths, compare fields and track practice milestones. |
-| [Ask Freely](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/ask.html) | Explore questions, find source excerpts and optionally use supported on-device AI explanations. |
+| [Read & Learn](https://vidsense-ai.krahul70248.workers.dev/reader.html) | Import text or Markdown, explore passages, search, listen aloud and create recall cards. |
+| [Watch Companion](https://vidsense-ai.krahul70248.workers.dev/watch.html) | Study authorized subtitles alongside a video, search watched dialogue and avoid future subtitle cues. |
+| [Language Lab](https://vidsense-ai.krahul70248.workers.dev/languages.html) | Explore India's 22 Scheduled Languages and the world-language directory; translate using supported device/browser models. |
+| [Speaking Classroom](https://vidsense-ai.krahul70248.workers.dev/speak.html) | Practice phrases and conversations with available speech and listening capabilities. |
+| [Remember & Apply](https://vidsense-ai.krahul70248.workers.dev/study.html) | Save learning cards, practice retrieval and revisit material with spaced review. |
+| [Knowledge Hub](https://vidsense-ai.krahul70248.workers.dev/discover.html) | Explore learning topics, exercises, trusted resources and research discovery. |
+| [Discover Your Potential](https://vidsense-ai.krahul70248.workers.dev/strengths.html) | Try activities, reflect on interests and keep a personal discovery journal. |
+| [Path Studio](https://vidsense-ai.krahul70248.workers.dev/pathways.html) | Explore possible learning paths, compare fields and track practice milestones. |
+| [Ask Freely](https://vidsense-ai.krahul70248.workers.dev/ask.html) | Explore questions, find source excerpts and optionally use supported on-device AI explanations. |
 
-**Try a guided lesson:** open the original [sample chapter](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/reader.html#demo) or [sample video scene](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/watch.html#demo).
+**Try a guided lesson:** open the original [sample chapter](https://vidsense-ai.krahul70248.workers.dev/reader.html#demo) or [sample video scene](https://vidsense-ai.krahul70248.workers.dev/watch.html#demo).
 
 ## Architecture and technology
 
@@ -132,6 +132,10 @@ See [GitHub Actions](https://github.com/krahul70248/VidSense-AI/actions) for CI 
 
 Built with the goal of making learning more accessible across languages, abilities and borders.
 
-[GitHub](https://github.com/krahul70248) · [LinkedIn](https://www.linkedin.com/in/rahul-kumar-k70249/) · [Live VidSense AI](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/)
+[GitHub](https://github.com/krahul70248) · [LinkedIn](https://www.linkedin.com/in/rahul-kumar-k70249/) · [Live VidSense AI](https://vidsense-ai.krahul70248.workers.dev/)
 
 Feedback, reproducible bug reports and thoughtful contributions are welcome.
+
+## Independent HTTPS deployment
+
+The GitHub-linked Cloudflare Workers static deployment serves `public-web/` at the independent URL above. Pushes to `main` trigger production builds. Public homepage, sample reader pagination and sample video workspace were smoke-tested on the new origin. Local-mode features remain browser/device dependent; private AI and PDF/OCR services are not enabled by this static deployment. The original [Sites deployment](https://vidsense-ai-learning-rahul.rahul-kumar-5568.chatgpt.site/) remains available. Browser-local notes and study data are origin-specific; export a backup to transfer them.

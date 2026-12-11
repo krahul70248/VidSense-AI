@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {deviceTranslate} from './translate-core.js';
 import {tutor} from './tutor-core.js';
 import {modelStatus} from './start-core.js';
@@ -27,4 +28,12 @@ for(const [name,run] of [
 }
 test('onboarding status finishes when a model availability check stalls',async()=>{
  assert.match(await finish(modelStatus(stalled(),{},'sample',15)),/Could not verify model/);
+});
+
+test('onboarding checks the service worker current cache generation',()=>{
+ const worker=readFileSync(new URL('./offline.js',import.meta.url),'utf8');
+ const start=readFileSync(new URL('./start.js',import.meta.url),'utf8');
+ const generation=worker.match(/const CACHE="(vidsense-public-\d+)"/)?.[1];
+ assert.ok(generation,'service worker declares a versioned cache');
+ assert.equal(start.match(/const cacheName="(vidsense-public-\d+)"/)?.[1],generation);
 });

@@ -65,6 +65,8 @@ async def explain(request: Request):
         raise HTTPException(422, "Invalid question or subtitle evidence.") from None
     if not data.language.strip():
         raise HTTPException(422, "Missing explanation language.")
+    if not data.question.strip() or any(not c.text.strip() for c in data.cues):
+        raise HTTPException(422, "Missing question or subtitle evidence.")
     if any(c.end <= c.start or c.end > data.cutoff for c in data.cues):
         raise HTTPException(422, "Evidence exceeds viewing position.")
     evidence = [Cue(c.start,c.end,c.text.strip()) for c in data.cues]

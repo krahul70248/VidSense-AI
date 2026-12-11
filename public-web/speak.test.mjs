@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {PHRASES,LANGUAGES,phraseAt,readingAid,compareAttempt,validProgress} from "./speak-core.js";
+import {PHRASES,LANGUAGES,phraseAt,readingAid,compareAttempt,validProgress,speechErrorMessage} from "./speak-core.js";
 test("all 18 curated languages have 8 distinct starter lesson IDs and nonempty phrases",()=>{
  assert.equal(LANGUAGES.length,18);assert.equal(PHRASES.length,8);assert.equal(new Set(PHRASES.map(p=>p.id)).size,8);
  for(const [code] of LANGUAGES)for(let i=0;i<8;i++)assert.ok(phraseAt(i,code),code);
@@ -10,3 +10,5 @@ test("word comparison allows punctuation/case, not words missing or incorrect",(
  assert.equal(compareAttempt(PHRASES[7].hi,"मैं आपकी भाषा सीख रही हूँ।","hi"),"match");assert.equal(compareAttempt("Obrigado.","Obrigada.","pt"),"match");
 });
 test("progress stores only valid lesson IDs scoped to language pair",()=>{assert.deepEqual(validProgress({"hi:zh":["hello","hello","none"],"en:ru":["thanks"],"hi:zh-CN":["help"],"bad key":["hello"]}),{"hi:zh":["hello"],"en:ru":["thanks"],"hi:zh-CN":["help"]})});
+
+test("speech errors distinguish device failure from learner mistakes",()=>{assert.match(speechErrorMessage("not-allowed"),/permission was denied/);assert.match(speechErrorMessage("audio-capture"),/No microphone/);assert.match(speechErrorMessage("network"),/connect/);assert.match(speechErrorMessage("language-not-supported"),/does not support/);assert.match(speechErrorMessage("no-speech"),/Earlier text is unchanged/);assert.match(speechErrorMessage("constructor"),/unavailable/)});

@@ -1,0 +1,4 @@
+**/*.test.mjs
+**/*_test.py
+**/*.pyc
+**/__pycache__/**

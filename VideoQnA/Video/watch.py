@@ -62,9 +62,16 @@ def parse_subtitles(value):
         raise ValueError("Subtitle file must be under 2 MB.")
     value = value.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     cues = []
-    for block in re.split(r"\n[ \t]*\n", value.strip()):
+    blocks = re.split(r"\n[ \t]*\n", value.strip())
+    first_line = blocks[0].split("\n", 1)[0]
+    is_vtt = re.match(r"^WEBVTT(?:[ \t]|$)", first_line) is not None
+    for index, block in enumerate(blocks):
         lines = block.splitlines()
-        if not lines or lines[0].startswith(("WEBVTT", "NOTE", "STYLE", "REGION")):
+        if not lines:
+            continue
+        # Metadata keywords must be exact; e.g. NOTE-worthy is a cue ID.
+        if is_vtt and (index == 0 or lines[0] in ("STYLE", "REGION")
+                       or re.match(r"^NOTE(?:[ \t]|$)", lines[0])):
             continue
         if len(lines) > 1 and "-->" not in lines[0]:
             lines = lines[1:]
@@ -87,6 +94,8 @@ def watched(cues, cutoff_ms):
     return [c for c in cues if c.end <= cutoff_ms]
 
 def find_scene(cues, cutoff_ms, query="", limit=6):
+    if limit <= 0:
+        return []
     eligible = watched(cues, cutoff_ms)
     if not query.strip():
         return eligible[-limit:]

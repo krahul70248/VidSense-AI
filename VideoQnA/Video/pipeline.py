@@ -15,7 +15,10 @@ def youtube_url(value: str) -> str:
             video_id = url.path.strip("/")
         elif url.hostname in {"youtube.com", "www.youtube.com", "m.youtube.com"}:
             if url.path == "/watch":
-                video_id = parse_qs(url.query).get("v", [""])[0]
+                video_ids = parse_qs(url.query, keep_blank_values=True).get("v", [])
+                if len(video_ids) != 1:
+                    raise ValueError
+                video_id = video_ids[0]
             elif url.path.startswith(("/shorts/", "/live/")):
                 video_id = url.path.split("/")[2]
             else:

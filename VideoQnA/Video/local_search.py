@@ -38,6 +38,8 @@ class LocalIndex:
         self._terms = [terms(d.page_content) for d in self.documents]
 
     def similarity_search(self, query, k=6):
+        if k <= 0:
+            return []
         q = terms(query)
         if not q:
             return []

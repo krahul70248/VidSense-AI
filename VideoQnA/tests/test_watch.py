@@ -17,3 +17,18 @@ class WatchTests(unittest.TestCase):
     def test_unicode(self):
         cues = parse_subtitles("1\n00:00:01,000 --> 00:00:02,000\nनकली रसीद")
         self.assertTrue(find_scene(cues, 3000, "नकली"))
+
+    def test_vtt_cue_identifiers_are_not_metadata(self):
+        value = ("WEBVTT\n\nNOTE actual comment\nignored\n\n"
+                 "NOTE-worthy\n00:01.000 --> 00:02.000\nFirst\n\n"
+                 "STYLE-intro\n00:02.000 --> 00:03.000\nSecond\n\n"
+                 "REGION-A\n00:03.000 --> 00:04.000\nThird")
+        self.assertEqual([cue.text for cue in parse_subtitles(value)],
+                         ["First", "Second", "Third"])
+
+    def test_nonpositive_scene_limit_is_empty(self):
+        cues = parse_subtitles(DEMO)
+        for limit in (0, -1):
+            for query in ("", "shipment"):
+                with self.subTest(limit=limit, query=query):
+                    self.assertEqual(find_scene(cues, 180000, query, limit), [])

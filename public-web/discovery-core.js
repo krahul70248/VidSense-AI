@@ -11,8 +11,9 @@ export const TOPICS=[
 const normal=s=>String(s||"").normalize("NFC").toLocaleLowerCase();
 export function matchTopics(text,topics=TOPICS){
  const source=normal(text);if(!source.trim())return [];
- const words=new Set(source.match(/[\p{L}\p{M}\p{N}]+/gu)||[]);
- return topics.map(topic=>({topic,score:topic.keys.reduce((sum,key)=>sum+(key.includes(" ")?source.includes(normal(key)):words.has(normal(key))?true:false),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.topic.id.localeCompare(b.topic.id)).map(x=>x.topic);
+ const tokens=value=>(normal(value).match(/[\p{L}\p{M}\p{N}]+/gu)||[]).join(" ");
+ const searchable=" "+tokens(source)+" ";
+ return topics.map(topic=>({topic,score:topic.keys.reduce((sum,key)=>{const phrase=tokens(key);return sum+Number(Boolean(phrase)&&searchable.includes(" "+phrase+" "));},0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.topic.id.localeCompare(b.topic.id)).map(x=>x.topic);
 }
 export function getTopic(id){return TOPICS.find(t=>t.id===id)||null}
 export function selectResources(topic,level){if(!topic)return [];return level==="deeper"?[...topic.resources].sort((a,b)=>Number(b[4]==="deeper")-Number(a[4]==="deeper")):[...topic.resources].sort((a,b)=>Number(b[4]==="beginner")-Number(a[4]==="beginner"))}

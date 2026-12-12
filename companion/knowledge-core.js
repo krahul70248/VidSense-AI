@@ -24,7 +24,33 @@ export function researchUrl(query,days,now=new Date()){
  const to=now.toISOString().slice(0,10);
  const u=new URL("https://api.crossref.org/works");u.search=new URLSearchParams({"query.bibliographic":q,filter:"from-pub-date:"+from+",until-pub-date:"+to+",type:journal-article",rows:"8",select:"DOI,title,publisher,published,container-title,type",sort:"relevance"});return u.toString();
 }
+function publicationDate(parts){
+ if(!Array.isArray(parts)||parts.length<1||parts.length>3||!parts.every(Number.isInteger))return "Date not provided";
+ const [year,month,day]=parts;
+ if(year<1||year>9999||(parts.length>=2&&(month<1||month>12)))return "Date not provided";
+ if(parts.length===3){
+  const leap=year%4===0&&(year%100!==0||year%400===0);
+  const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month-1];
+  if(day<1||day>days)return "Date not provided";
+ }
+ return parts.join("-");
+}
 export function normalizeResults(data){
- const items=data?.message?.items;if(!Array.isArray(items))throw Error("Unexpected response from Crossref.");
- return items.slice(0,8).flatMap(x=>{const doi=typeof x.DOI==="string"?x.DOI:"";const title=Array.isArray(x.title)&&typeof x.title[0]==="string"?x.title[0].trim():"";if(!/^10\.\d{4,9}\/[^\s<>"']+$/i.test(doi)||!title)return [];const parts=x.published?.["date-parts"]?.[0];const date=Array.isArray(parts)&&parts.every(Number.isInteger)?parts.join("-"):"Date not provided";return [{title:title.slice(0,500),doi,url:"https://doi.org/"+doi.split("/").map(encodeURIComponent).join("/"),date,publisher:typeof x.publisher==="string"?x.publisher.slice(0,160):"Publisher not provided",journal:Array.isArray(x["container-title"])?String(x["container-title"][0]||"").slice(0,160):""}];});
+ const items=data?.message?.items;
+ if(!Array.isArray(items))throw Error("Unexpected response from Crossref.");
+ const seen=new Set(), results=[];
+ for(const x of items){
+  if(!x||typeof x!=="object"||Array.isArray(x))continue;
+  const doi=typeof x.DOI==="string"?x.DOI:"";
+  const title=Array.isArray(x.title)&&typeof x.title[0]==="string"?x.title[0].trim():"";
+  const segments=doi.split("/");
+  if(!/^10\.\d{4,9}\/[^\s<>"']+$/i.test(doi)||!title||segments.some(s=>s==="."||s==="..")||seen.has(doi.toLowerCase()))continue;
+  // Encode each segment without letting URL normalization change the DOI.
+  let url;
+  try{url="https://doi.org/"+segments.map(encodeURIComponent).join("/");}catch{continue;}
+  seen.add(doi.toLowerCase());
+  results.push({title:title.slice(0,500),doi,url,date:publicationDate(x.published?.["date-parts"]?.[0]),publisher:typeof x.publisher==="string"?x.publisher.slice(0,160):"Publisher not provided",journal:Array.isArray(x["container-title"])&&typeof x["container-title"][0]==="string"?x["container-title"][0].slice(0,160):""});
+  if(results.length===8)break;
+ }
+ return results;
 }

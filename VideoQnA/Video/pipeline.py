@@ -9,10 +9,13 @@ def youtube_url(value: str) -> str:
     """Accept a single YouTube video, never an arbitrary host or playlist."""
     try:
         url = urlsplit(value.strip())
-        if url.scheme != "https" or url.username or url.password or url.port:
+        if url.scheme != "https" or url.username is not None or url.password is not None or url.port is not None:
             raise ValueError
         if url.hostname == "youtu.be":
-            video_id = url.path.strip("/")
+            match = re.fullmatch(r"/([A-Za-z0-9_-]{11})/?", url.path)
+            if match is None:
+                raise ValueError
+            video_id = match.group(1)
         elif url.hostname in {"youtube.com", "www.youtube.com", "m.youtube.com"}:
             if url.path == "/watch":
                 video_ids = parse_qs(url.query, keep_blank_values=True).get("v", [])
@@ -20,7 +23,10 @@ def youtube_url(value: str) -> str:
                     raise ValueError
                 video_id = video_ids[0]
             elif url.path.startswith(("/shorts/", "/live/")):
-                video_id = url.path.split("/")[2]
+                match = re.fullmatch(r"/(?:shorts|live)/([A-Za-z0-9_-]{11})/?", url.path)
+                if match is None:
+                    raise ValueError
+                video_id = match.group(1)
             else:
                 raise ValueError
         else:

@@ -33,7 +33,11 @@ test('onboarding status finishes when a model availability check stalls',async()
 test('onboarding checks the service worker current cache generation',()=>{
  const worker=readFileSync(new URL('./offline.js',import.meta.url),'utf8');
  const start=readFileSync(new URL('./start.js',import.meta.url),'utf8');
- const generation=worker.match(/const CACHE="(vidsense-public-\d+)"/)?.[1];
- assert.ok(generation,'service worker declares a versioned cache');
- assert.equal(start.match(/const cacheName="(vidsense-public-\d+)"/)?.[1],generation);
+ const generation=worker.match(/const CACHE=PREFIX\+"(\d+)"/)?.[1];
+ const prefix=worker.match(/const PREFIX="([^"]+)"/)?.[1];
+ assert.ok(generation && prefix,'service worker declares a scoped, versioned cache');
+ assert.ok(worker.includes('new URL("./",self.location).href'));
+ assert.equal(start.match(/const cacheName="([^"]+)"/)?.[1],prefix);
+ assert.equal(start.match(/const cacheName=.*href\+":(\d+)"/)?.[1],generation);
+ assert.ok(start.includes('new URL("./",location.href).href'));
 });

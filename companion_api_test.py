@@ -96,3 +96,25 @@ class OcrApiTests(unittest.TestCase):
         r=self.client.post("/api/pdf?ocr=eng",content=buf.getvalue(),headers=headers)
         self.assertEqual(r.status_code,200,r.text)
         self.assertIn("Reliable learning",r.json()["text"])
+
+class PdfBudgetTests(unittest.TestCase):
+    def test_extraction_stops_before_processing_more_pages_when_budget_exhausted(self):
+        from companion_api import extract_pdf
+        from unittest.mock import Mock
+        first, later = Mock(), Mock()
+        first.extract_text.return_value = "a" * 1_900_001
+        later.extract_text.return_value = "later"
+        with patch("pypdf.PdfReader",return_value=Mock(is_encrypted=False,pages=[first,later])):
+            with self.assertRaisesRegex(ValueError,"Extracted text is too large"):
+                extract_pdf(b"%PDF-test")
+        later.extract_text.assert_not_called()
+    def test_extraction_does_not_run_ocr_for_over_budget_text(self):
+        from companion_api import extract_pdf
+        from unittest.mock import Mock
+        first, scanned = Mock(), Mock()
+        first.extract_text.return_value = "a" * 1_900_001
+        scanned.extract_text.return_value = ""
+        with patch("pypdf.PdfReader",return_value=Mock(is_encrypted=False,pages=[first,scanned])), patch("companion_api.ocr_pages") as ocr:
+            with self.assertRaisesRegex(ValueError,"Extracted text is too large"):
+                extract_pdf(b"%PDF-test","eng")
+        ocr.assert_not_called()

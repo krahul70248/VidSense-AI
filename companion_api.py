@@ -50,9 +50,9 @@ def authorize(request: Request, require_ai=True):
 async def bounded_body(request: Request, limit=MAX_BODY):
     body = bytearray()
     async for chunk in request.stream():
-        body.extend(chunk)
-        if len(body) > limit:
+        if len(chunk) > limit - len(body):
             raise HTTPException(413, "Request too large.")
+        body.extend(chunk)
     return bytes(body)
 
 @app.post("/api/explain")
@@ -122,23 +122,32 @@ def extract_pdf(raw, ocr_language=""):
         raise ValueError("Encrypted PDF is not supported.")
     if len(reader.pages) > 100:
         raise ValueError("PDF must have at most 100 pages.")
-    pages = {number: (page.extract_text() or "").strip()
-             for number, page in enumerate(reader.pages, 1)}
-    missing = [number for number, text in pages.items() if not text]
-    if missing and ocr_language:
-        pages.update(ocr_pages(raw, missing, ocr_language))
-    sections = []
-    size = 0
-    for number, text in pages.items():
+    # Enforce the output budget incrementally before extracting further pages
+    # or launching OCR. A single parser call still requires process-level limits.
+    pages, size = {}, 0
+    def accept(number, text):
+        nonlocal size
+        if not text:
+            return
+        section = f"Page {number}\n{text}"
+        size += len(section.encode("utf-8")) + (2 if size else 0)
+        if size > 1_900_000:
+            raise ValueError("Extracted text is too large.")
+        pages[number] = section
+    missing = []
+    for number, page in enumerate(reader.pages, 1):
+        text = (page.extract_text() or "").strip()
         if text:
-            section = f"Page {number}\n{text}"
-            size += len(section.encode("utf-8"))
-            if size > 1_900_000:
-                raise ValueError("Extracted text is too large.")
-            sections.append(section)
+            accept(number, text)
+        else:
+            missing.append(number)
+    if missing and ocr_language:
+        for number, text in ocr_pages(raw, missing, ocr_language).items():
+            accept(number, text)
+    sections = [pages[number] for number in sorted(pages)]
     if not sections:
         raise ValueError("No readable text; scanned PDFs require OCR.")
-    unreadable = [str(number) for number, text in pages.items() if not text]
+    unreadable = [str(number) for number in missing if number not in pages]
     if unreadable:
         sections.append("Extraction notice: no readable text on pages " + ", ".join(unreadable) + ". Check original or enable OCR.")
     return "\n\n".join(sections)
